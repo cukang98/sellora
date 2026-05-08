@@ -21,7 +21,7 @@ sollera-admin (3002)  ──axios──>  sollera-api (3001)  ──Prisma──
 
 ## Non-goals
 
-- React Query / SWR caching layer (deferred; pages use `useEffect` + `useState` for now).
+- TanStack Query / mutation cache (SWR is in scope for reads; admin writes are out of scope this iteration).
 - Toast notification UI (the client exposes hooks; visual integration is later).
 - Pagination on list endpoints (seed dataset is small enough not to need it).
 - DTO layer distinct from Prisma types (wire types mirror Prisma shapes; `Decimal` arrives as `string`).
@@ -156,22 +156,25 @@ Each of the 5 admin pages replaces static mock data with live fetches:
 
 #### Pattern
 
-Each page uses `useEffect` + `useState` (no new state library):
+Each page uses SWR (`useSWR`). One line replaces the entire fetch lifecycle:
 
 ```ts
-const [data, setData] = useState<Order[]>([]);
-const [loading, setLoading] = useState(true);
-const [error, setError] = useState<string | null>(null);
-
-useEffect(() => {
-  api.orders.list()
-    .then(setData)
-    .catch((e: ApiError) => setError(e.message))
-    .finally(() => setLoading(false));
-}, []);
+const { data, error, isLoading } = useSWR("orders", () => api.orders.list());
 ```
 
-Pages render a simple loading skeleton, an error banner on failure, and the existing table on success. Column render functions stay in place (pages are already `"use client"`).
+The first argument is the cache key (string per resource). The second is the fetcher closure that calls the api client. Pages render a loading skeleton, an error banner on failure, and the existing table on success. Column render functions stay in place (pages are already `"use client"`).
+
+**Why SWR fits here:**
+- Zero per-page boilerplate vs. `useEffect` + 3 `useState`s.
+- Built-in caching means navigating between admin pages doesn't re-fetch.
+- Auto-revalidation on window focus is appropriate for an admin dashboard.
+- ~5KB and integrates trivially with the axios client (fetcher just returns a promise).
+
+**Configuration:** A single `<SWRConfig>` provider in `app/layout.tsx` sets a global `onError` that logs and (if status === 401) calls `onUnauthorized`. This keeps individual pages clean.
+
+**Cache keys:** Plain strings per resource (`"orders"`, `"products"`, etc.) for now. When filters land later, keys become tuples (`["orders", { status }]`) — SWR handles this natively.
+
+**Mutations:** Out of scope this iteration. When added, pages use `useSWRMutation` or call `api.X.update(...)` then `mutate(key)` to revalidate.
 
 #### Stat-card values on dashboard
 
@@ -258,6 +261,7 @@ No global toast UI in this iteration. The hook points (`onUnauthorized`, `consol
 - `packages/api-client/src/endpoints/users.ts`
 - `packages/api-client/src/endpoints/categories.ts`
 - `apps/sollera-admin/src/lib/api/client.ts`
+- `apps/sollera-admin/src/components/swr-provider.tsx` — `<SWRConfig>` wrapper with global error handling
 - `apps/sollera-api/prisma/seed.ts`
 - `apps/sollera-admin/.env.local` (if missing)
 - `apps/sollera-admin/.env.example` (if missing)
@@ -266,12 +270,14 @@ No global toast UI in this iteration. The hook points (`onUnauthorized`, `consol
 - `packages/api-client/src/client.ts` — replaced with axios-based factory
 - `packages/api-client/src/index.ts` — re-exports new surface
 - `packages/api-client/package.json` — adds `axios` dep
+- `apps/sollera-admin/package.json` — adds `swr` dep
+- `apps/sollera-admin/src/app/layout.tsx` — wrap children in `<SWRProvider>`
 - `apps/sollera-api/package.json` — adds `tsx` devDep, seed script, prisma seed config
-- `apps/sollera-admin/src/app/page.tsx` — replace mock with live fetches
-- `apps/sollera-admin/src/app/orders/page.tsx` — replace mock with live fetch
-- `apps/sollera-admin/src/app/products/page.tsx` — replace mock with live fetch
-- `apps/sollera-admin/src/app/suppliers/page.tsx` — replace mock with live fetch
-- `apps/sollera-admin/src/app/users/page.tsx` — replace mock with live fetch
+- `apps/sollera-admin/src/app/page.tsx` — replace mock with `useSWR` calls
+- `apps/sollera-admin/src/app/orders/page.tsx` — replace mock with `useSWR`
+- `apps/sollera-admin/src/app/products/page.tsx` — replace mock with `useSWR`
+- `apps/sollera-admin/src/app/suppliers/page.tsx` — replace mock with `useSWR`
+- `apps/sollera-admin/src/app/users/page.tsx` — replace mock with `useSWR`
 
 **Deleted:** none
 
