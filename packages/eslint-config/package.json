@@ -1,0 +1,15 @@
+{
+  "name": "@sollera/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "base.js",
+    "nextjs.js"
+  ],
+  "dependencies": {
+    "@next/eslint-plugin-next": "^15",
+    "@typescript-eslint/eslint-plugin": "^8",
+    "@typescript-eslint/parser": "^8",
+    "eslint-plugin-import": "^2"
+  }
+}
