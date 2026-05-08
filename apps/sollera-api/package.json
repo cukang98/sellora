@@ -15,15 +15,16 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.3.2",
+    "@prisma/client": "^6",
     "@sollera/shared": "*",
     "next": "^15",
     "react": "^19",
-    "react-dom": "^19",
-    "@prisma/client": "^6"
+    "react-dom": "^19"
   },
   "devDependencies": {
-    "@sollera/typescript-config": "*",
     "@sollera/eslint-config": "*",
+    "@sollera/typescript-config": "*",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
