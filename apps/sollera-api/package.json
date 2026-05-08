@@ -1,0 +1,34 @@
+{
+  "name": "@sollera/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf .next .turbo node_modules",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@sollera/shared": "*",
+    "next": "^15",
+    "react": "^19",
+    "react-dom": "^19",
+    "@prisma/client": "^6"
+  },
+  "devDependencies": {
+    "@sollera/typescript-config": "*",
+    "@sollera/eslint-config": "*",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "prisma": "^6",
+    "typescript": "^5"
+  }
+}
