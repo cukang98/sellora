@@ -4,8 +4,15 @@
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
   "dependencies": {
+    "@sollera/shared": "*",
     "@sollera/typescript-config": "*",
-    "@sollera/shared": "*"
+    "axios": "^1.16.0"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
   }
 }
