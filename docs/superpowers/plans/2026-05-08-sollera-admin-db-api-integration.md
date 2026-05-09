@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Wire `sollera-admin` to live data — refactor `@sollera/api-client` to axios, seed the Postgres database, and replace static mocks in admin pages with `useSWR` calls.
+**Goal:** Wire `sollera-admin` to live data — refactor `@sollera/api-client` to axios, seed the Postgres database, and replace static mocks in admin pages with `useQuery` calls.
 
-**Architecture:** `admin (3002)` → axios client (auto-attaches Clerk JWT) → `sollera-api (3001)` → Prisma → Neon Postgres. Admin pages fetch via SWR; mutations are out of scope this iteration.
+**Architecture:** `admin (3002)` → axios client (auto-attaches Clerk JWT) → `sollera-api (3001)` → Prisma → Neon Postgres. Admin pages fetch via React Query; mutations are out of scope this iteration.
 
-**Tech Stack:** Next.js 15 App Router, TypeScript, axios, SWR, Prisma 6, Neon Postgres, Clerk, Yarn workspaces, Turborepo.
+**Tech Stack:** Next.js 15 App Router, TypeScript, axios, React Query, Prisma 6, Neon Postgres, Clerk, Yarn workspaces, Turborepo.
 
 **Testing:** Skipped per user instruction. Each task ends with manual verification (run dev server, hit the endpoint or page, confirm it works).
 
@@ -26,7 +26,7 @@
 - `packages/api-client/src/endpoints/categories.ts`
 - `packages/api-client/tsconfig.json` — strict TS config (currently missing)
 - `apps/sollera-admin/src/lib/api/client.ts` — singleton api client
-- `apps/sollera-admin/src/components/swr-provider.tsx` — `<SWRConfig>` wrapper
+- `apps/sollera-admin/src/components/query-provider.tsx` — `<QueryClientProvider>` wrapper
 - `apps/sollera-admin/src/middleware.ts` — Clerk middleware (currently empty file)
 - `apps/sollera-admin/src/app/sign-in/[[...sign-in]]/page.tsx`
 - `apps/sollera-admin/src/app/sign-up/[[...sign-up]]/page.tsx`
@@ -36,8 +36,8 @@
 - `packages/api-client/src/client.ts` — replaced with axios factory
 - `packages/api-client/src/index.ts` — re-exports new surface
 - `packages/api-client/package.json` — adds `axios`
-- `apps/sollera-admin/package.json` — adds `swr`
-- `apps/sollera-admin/src/app/layout.tsx` — wrap in `<ClerkProvider>` + `<SWRProvider>`
+- `apps/sollera-admin/package.json` — adds `@tanstack/react-query`
+- `apps/sollera-admin/src/app/layout.tsx` — wrap in `<ClerkProvider>` + `<QueryProvider>`
 - `apps/sollera-admin/src/app/page.tsx` — wire to API
 - `apps/sollera-admin/src/app/orders/page.tsx` — wire to API
 - `apps/sollera-admin/src/app/products/page.tsx` — wire to API
@@ -106,10 +106,10 @@ Modify `packages/api-client/package.json` to add a `scripts` block. Final shape:
 
 (Keep the actual versions yarn installs.)
 
-- [ ] **Step 3: Add swr to admin**
+- [ ] **Step 3: Add @tanstack/react-query to admin**
 
 ```bash
-yarn workspace @sollera/admin add swr
+yarn workspace @sollera/admin add @tanstack/react-query
 ```
 
 - [ ] **Step 4: Add tsx (devDep) to api**
@@ -121,7 +121,7 @@ yarn workspace @sollera/api add -D tsx
 - [ ] **Step 5: Verify**
 
 ```bash
-grep -E '"axios"|"swr"|"tsx"|"typescript"' packages/api-client/package.json apps/sollera-admin/package.json apps/sollera-api/package.json
+grep -E '"axios"|"@tanstack/react-query"|"tsx"|"typescript"' packages/api-client/package.json apps/sollera-admin/package.json apps/sollera-api/package.json
 ```
 
 Expected: each new dep appears in its respective `package.json`.
@@ -130,7 +130,7 @@ Expected: each new dep appears in its respective `package.json`.
 
 ```bash
 git add packages/api-client/package.json apps/sollera-admin/package.json apps/sollera-api/package.json yarn.lock
-git commit -m "Add axios, swr, tsx, typescript deps for admin DB+API integration"
+git commit -m "Add axios, @tanstack/react-query, tsx, typescript deps for admin DB+API integration"
 ```
 
 ---
@@ -979,7 +979,7 @@ export default function RootLayout({
 }
 ```
 
-(SWRProvider is added in a later task.)
+(QueryProvider is added in a later task.)
 
 - [ ] **Step 4: Create sign-in page**
 
@@ -1098,39 +1098,50 @@ git commit -m "Add admin axios client singleton"
 
 ---
 
-## Task 11: Create SWRProvider and wrap admin layout
+## Task 11: Create QueryProvider and wrap admin layout
 
 **Files:**
-- Create: `apps/sollera-admin/src/components/swr-provider.tsx`
+- Create: `apps/sollera-admin/src/components/query-provider.tsx`
 - Modify: `apps/sollera-admin/src/app/layout.tsx`
 
-- [ ] **Step 1: Create swr-provider.tsx**
+- [ ] **Step 1: Create query-provider.tsx**
 
 ```tsx
-// apps/sollera-admin/src/components/swr-provider.tsx
+// apps/sollera-admin/src/components/query-provider.tsx
 "use client";
 
-import { SWRConfig } from "swr";
+import { useState } from "react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryCache,
+} from "@tanstack/react-query";
 import { ApiError } from "@sollera/api-client";
 
-export function SWRProvider({ children }: { children: React.ReactNode }) {
-  return (
-    <SWRConfig
-      value={{
-        revalidateOnFocus: true,
-        shouldRetryOnError: false,
-        onError: (err) => {
-          if (err instanceof ApiError && err.status === 401) {
-            // Already handled by axios interceptor; do nothing here.
-            return;
-          }
-          console.error("[swr]", err);
+export function QueryProvider({ children }: { children: React.ReactNode }) {
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            refetchOnWindowFocus: true,
+            retry: false,
+          },
         },
-      }}
-    >
-      {children}
-    </SWRConfig>
+        queryCache: new QueryCache({
+          onError: (err) => {
+            if (err instanceof ApiError && err.status === 401) {
+              // Already handled by axios interceptor; do nothing here.
+              return;
+            }
+            console.error("[react-query]", err);
+          },
+        }),
+      }),
   );
+
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 ```
 
@@ -1143,7 +1154,7 @@ import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Sidebar } from "@/components/sidebar";
 import { Header } from "@/components/header";
-import { SWRProvider } from "@/components/swr-provider";
+import { QueryProvider } from "@/components/query-provider";
 
 export const metadata = {
   title: "Sollera Admin",
@@ -1159,13 +1170,13 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en">
         <body className="font-sans bg-slate-50 text-slate-900 antialiased">
-          <SWRProvider>
+          <QueryProvider>
             <Sidebar />
             <div className="ml-64">
               <Header />
               <main className="p-8">{children}</main>
             </div>
-          </SWRProvider>
+          </QueryProvider>
         </body>
       </html>
     </ClerkProvider>
@@ -1176,7 +1187,7 @@ export default function RootLayout({
 - [ ] **Step 3: Verify**
 
 ```bash
-yarn workspace @sollera/admin tsc --noEmit
+yarn workspace @sollera/admin type-check
 ```
 
 Expected: zero errors.
@@ -1184,8 +1195,8 @@ Expected: zero errors.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/sollera-admin/src/components/swr-provider.tsx apps/sollera-admin/src/app/layout.tsx
-git commit -m "Add SWRProvider and wrap admin layout"
+git add apps/sollera-admin/src/components/query-provider.tsx apps/sollera-admin/src/app/layout.tsx
+git commit -m "Add QueryProvider and wrap admin layout"
 ```
 
 ---
@@ -1200,7 +1211,7 @@ git commit -m "Add SWRProvider and wrap admin layout"
 ```tsx
 "use client";
 
-import useSWR from "swr";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { api } from "@/lib/api/client";
 import type { User } from "@sollera/api-client";
@@ -1250,9 +1261,10 @@ const columns = [
 ];
 
 export default function UsersPage() {
-  const { data, error, isLoading } = useSWR<User[]>("users", () =>
-    api.users.list(),
-  );
+  const { data, error, isPending } = useQuery<User[], Error>({
+    queryKey: ["users"],
+    queryFn: () => api.users.list(),
+  });
 
   return (
     <div className="space-y-6">
@@ -1273,7 +1285,7 @@ export default function UsersPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {isPending ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-400">
           Loading…
         </div>
@@ -1303,7 +1315,7 @@ Stop both dev servers.
 
 ```bash
 git add apps/sollera-admin/src/app/users/page.tsx
-git commit -m "Wire users page to live API via useSWR"
+git commit -m "Wire users page to live API via useQuery"
 ```
 
 ---
@@ -1318,7 +1330,7 @@ git commit -m "Wire users page to live API via useSWR"
 ```tsx
 "use client";
 
-import useSWR from "swr";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { api } from "@/lib/api/client";
 import type { Supplier } from "@sollera/api-client";
@@ -1385,9 +1397,10 @@ const columns = [
 ];
 
 export default function SuppliersPage() {
-  const { data, error, isLoading } = useSWR<Supplier[]>("suppliers", () =>
-    api.suppliers.list(),
-  );
+  const { data, error, isPending } = useQuery<Supplier[], Error>({
+    queryKey: ["suppliers"],
+    queryFn: () => api.suppliers.list(),
+  });
 
   return (
     <div className="space-y-6">
@@ -1408,7 +1421,7 @@ export default function SuppliersPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {isPending ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-400">
           Loading…
         </div>
@@ -1428,7 +1441,7 @@ Run dev (admin + api). Visit `/suppliers`. Expected: Fresh Farms Co. (active) an
 
 ```bash
 git add apps/sollera-admin/src/app/suppliers/page.tsx
-git commit -m "Wire suppliers page to live API via useSWR"
+git commit -m "Wire suppliers page to live API via useQuery"
 ```
 
 ---
@@ -1443,7 +1456,7 @@ git commit -m "Wire suppliers page to live API via useSWR"
 ```tsx
 "use client";
 
-import useSWR from "swr";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { api } from "@/lib/api/client";
 import type { Product } from "@sollera/api-client";
@@ -1509,9 +1522,10 @@ const columns = [
 ];
 
 export default function ProductsPage() {
-  const { data, error, isLoading } = useSWR<Product[]>("products", () =>
-    api.products.list(),
-  );
+  const { data, error, isPending } = useQuery<Product[], Error>({
+    queryKey: ["products"],
+    queryFn: () => api.products.list(),
+  });
 
   return (
     <div className="space-y-6">
@@ -1532,7 +1546,7 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {isPending ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-400">
           Loading…
         </div>
@@ -1552,7 +1566,7 @@ Visit `/products`. Expected: 15 products with names like "Organic Avocado Box (1
 
 ```bash
 git add apps/sollera-admin/src/app/products/page.tsx
-git commit -m "Wire products page to live API via useSWR"
+git commit -m "Wire products page to live API via useQuery"
 ```
 
 ---
@@ -1567,7 +1581,7 @@ git commit -m "Wire products page to live API via useSWR"
 ```tsx
 "use client";
 
-import useSWR from "swr";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Order } from "@sollera/api-client";
 import { DataTable } from "@/components/data-table";
@@ -1637,9 +1651,10 @@ const columns = [
 ];
 
 export default function OrdersPage() {
-  const { data, error, isLoading } = useSWR<Order[]>("orders", () =>
-    api.orders.list(),
-  );
+  const { data, error, isPending } = useQuery<Order[], Error>({
+    queryKey: ["orders"],
+    queryFn: () => api.orders.list(),
+  });
 
   return (
     <div className="space-y-6">
@@ -1654,7 +1669,7 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {isPending ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-400">
           Loading…
         </div>
@@ -1674,7 +1689,7 @@ Visit `/orders`. Expected: 10 orders with mixed statuses (completed, shipped, pr
 
 ```bash
 git add apps/sollera-admin/src/app/orders/page.tsx
-git commit -m "Wire orders page to live API via useSWR"
+git commit -m "Wire orders page to live API via useQuery"
 ```
 
 ---
@@ -1689,7 +1704,7 @@ git commit -m "Wire orders page to live API via useSWR"
 ```tsx
 "use client";
 
-import useSWR from "swr";
+import { useQuery } from "@tanstack/react-query";
 import {
   Users,
   ShoppingCart,
@@ -1786,11 +1801,18 @@ const supplierColumns = [
 ];
 
 export default function DashboardPage() {
-  const { data: orders } = useSWR<Order[]>("orders", () => api.orders.list());
-  const { data: users } = useSWR<User[]>("users", () => api.users.list());
-  const { data: suppliers } = useSWR<Supplier[]>("suppliers", () =>
-    api.suppliers.list(),
-  );
+  const { data: orders } = useQuery<Order[], Error>({
+    queryKey: ["orders"],
+    queryFn: () => api.orders.list(),
+  });
+  const { data: users } = useQuery<User[], Error>({
+    queryKey: ["users"],
+    queryFn: () => api.users.list(),
+  });
+  const { data: suppliers } = useQuery<Supplier[], Error>({
+    queryKey: ["suppliers"],
+    queryFn: () => api.suppliers.list(),
+  });
 
   const totalRevenue = (orders ?? [])
     .filter((o) => o.status === "completed")
@@ -1953,7 +1975,7 @@ Visit `/`. Expected:
 
 ```bash
 git add apps/sollera-admin/src/app/page.tsx
-git commit -m "Wire admin dashboard to live API via useSWR"
+git commit -m "Wire admin dashboard to live API via useQuery"
 ```
 
 ---
