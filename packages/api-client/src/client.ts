@@ -1,32 +1,81 @@
-export interface ApiClientConfig {
-  baseUrl: string;
-  token?: string;
-}
+// packages/api-client/src/client.ts
+import axios, {
+  type AxiosInstance,
+  type AxiosRequestConfig,
+  type AxiosError,
+} from "axios";
+import { ApiError, normalizeAxiosError } from "./errors";
+import { createProductsApi, type ProductsApi } from "./endpoints/products";
+import { createOrdersApi, type OrdersApi } from "./endpoints/orders";
+import { createSuppliersApi, type SuppliersApi } from "./endpoints/suppliers";
+import { createUsersApi, type UsersApi } from "./endpoints/users";
+import { createCategoriesApi, type CategoriesApi } from "./endpoints/categories";
 
-export function createApiClient(config: ApiClientConfig) {
-  const { baseUrl, token } = config;
+export type ApiClientConfig = {
+  baseURL: string;
+  getToken: () => Promise<string | null>;
+  onUnauthorized?: () => void;
+};
 
-  async function request<T>(path: string, options?: RequestInit): Promise<T> {
-    const headers: HeadersInit = {
-      "Content-Type": "application/json",
-      ...options?.headers,
-    };
+export type Verbs = {
+  get<T>(path: string, config?: AxiosRequestConfig): Promise<T>;
+  post<T>(path: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  put<T>(path: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  patch<T>(path: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  delete<T>(path: string, config?: AxiosRequestConfig): Promise<T>;
+};
 
+export type ApiClient = Verbs & {
+  axios: AxiosInstance;
+  products: ProductsApi;
+  orders: OrdersApi;
+  suppliers: SuppliersApi;
+  users: UsersApi;
+  categories: CategoriesApi;
+};
+
+export function createApiClient(config: ApiClientConfig): ApiClient {
+  const instance = axios.create({
+    baseURL: config.baseURL,
+    headers: { "Content-Type": "application/json" },
+  });
+
+  instance.interceptors.request.use(async (req) => {
+    const token = await config.getToken();
     if (token) {
-      (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
+      req.headers.set("Authorization", `Bearer ${token}`);
     }
+    return req;
+  });
 
-    const response = await fetch(`${baseUrl}${path}`, {
-      ...options,
-      headers,
-    });
+  instance.interceptors.response.use(
+    (res) => res,
+    (error: AxiosError) => {
+      const apiError = normalizeAxiosError(error);
+      if (apiError.status === 401) {
+        config.onUnauthorized?.();
+      } else {
+        console.error(`[api-client] ${apiError.status} ${apiError.message}`);
+      }
+      return Promise.reject(apiError);
+    },
+  );
 
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status} ${response.statusText}`);
-    }
+  const verbs: Verbs = {
+    get: (path, c) => instance.get(path, c).then((r) => r.data),
+    post: (path, data, c) => instance.post(path, data, c).then((r) => r.data),
+    put: (path, data, c) => instance.put(path, data, c).then((r) => r.data),
+    patch: (path, data, c) => instance.patch(path, data, c).then((r) => r.data),
+    delete: (path, c) => instance.delete(path, c).then((r) => r.data),
+  };
 
-    return response.json() as Promise<T>;
-  }
-
-  return { request };
+  return {
+    axios: instance,
+    ...verbs,
+    products: createProductsApi(verbs),
+    orders: createOrdersApi(verbs),
+    suppliers: createSuppliersApi(verbs),
+    users: createUsersApi(verbs),
+    categories: createCategoriesApi(verbs),
+  };
 }
