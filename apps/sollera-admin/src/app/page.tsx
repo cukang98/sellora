@@ -1,3 +1,6 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
 import {
   Users,
   ShoppingCart,
@@ -7,97 +10,162 @@ import {
   Clock,
   CheckCircle,
 } from "lucide-react";
+import { api } from "@/lib/api/client";
+import type { Order, Supplier, User } from "@sollera/api-client";
 import { StatCard } from "@/components/stat-card";
 import { DataTable } from "@/components/data-table";
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader } from "@/components/page-header";
 
-const stats = [
-  {
-    title: "Total Revenue",
-    value: "$48,250",
-    change: "+12.5%",
-    trend: "up" as const,
-    icon: DollarSign,
-    iconColor: "text-success-600",
-    iconBg: "bg-success-50",
-  },
-  {
-    title: "Total Orders",
-    value: "1,284",
-    change: "+8.2%",
-    trend: "up" as const,
-    icon: ShoppingCart,
-    iconColor: "text-primary-600",
-    iconBg: "bg-primary-50",
-  },
-  {
-    title: "Active Users",
-    value: "3,427",
-    change: "+15.3%",
-    trend: "up" as const,
-    icon: Users,
-    iconColor: "text-primary-600",
-    iconBg: "bg-primary-100",
-  },
-  {
-    title: "Active Suppliers",
-    value: "142",
-    change: "+3.1%",
-    trend: "up" as const,
-    icon: Truck,
-    iconColor: "text-warning-600",
-    iconBg: "bg-warning-50",
-  },
-];
-
-const recentOrders = [
-  { id: "ORD-001", customer: "Alice Johnson", total: "$245.00", status: "completed", date: "2026-05-08" },
-  { id: "ORD-002", customer: "Bob Smith", total: "$189.50", status: "processing", date: "2026-05-08" },
-  { id: "ORD-003", customer: "Carol White", total: "$532.00", status: "pending", date: "2026-05-07" },
-  { id: "ORD-004", customer: "Dan Brown", total: "$67.25", status: "shipped", date: "2026-05-07" },
-  { id: "ORD-005", customer: "Eve Davis", total: "$1,200.00", status: "completed", date: "2026-05-06" },
-];
+function formatMoney(value: number): string {
+  return `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 const orderColumns = [
-  { key: "id", header: "Order ID", render: (item: typeof recentOrders[0]) => (
-    <span className="font-mono text-sm font-medium text-primary-600">{item.id}</span>
-  )},
-  { key: "customer", header: "Customer" },
-  { key: "total", header: "Total", render: (item: typeof recentOrders[0]) => (
-    <span className="font-mono font-medium">{item.total}</span>
-  )},
-  { key: "status", header: "Status", render: (item: typeof recentOrders[0]) => (
-    <StatusBadge status={item.status} />
-  )},
-  { key: "date", header: "Date" },
-];
-
-const pendingSuppliers = [
-  { name: "Fresh Farms Co.", email: "contact@freshfarms.com", date: "2026-05-07", products: 0 },
-  { name: "TechGear Hub", email: "info@techgearhub.com", date: "2026-05-06", products: 0 },
-  { name: "Artisan Goods", email: "hello@artisangoods.com", date: "2026-05-05", products: 0 },
+  {
+    key: "id",
+    header: "Order ID",
+    render: (item: Order) => (
+      <span className="font-mono text-sm font-medium text-primary-600">
+        {item.id.slice(0, 8)}
+      </span>
+    ),
+  },
+  {
+    key: "customer",
+    header: "Customer",
+    render: (item: Order) => item.user?.name ?? item.user?.email ?? "—",
+  },
+  {
+    key: "total",
+    header: "Total",
+    render: (item: Order) => (
+      <span className="font-mono font-medium">
+        ${Number(item.total).toFixed(2)}
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (item: Order) => <StatusBadge status={item.status} />,
+  },
+  {
+    key: "date",
+    header: "Date",
+    render: (item: Order) =>
+      new Date(item.createdAt).toISOString().slice(0, 10),
+  },
 ];
 
 const supplierColumns = [
-  { key: "name", header: "Company", render: (item: typeof pendingSuppliers[0]) => (
-    <span className="font-medium text-slate-900">{item.name}</span>
-  )},
-  { key: "email", header: "Email" },
-  { key: "date", header: "Applied" },
-  { key: "actions", header: "", render: () => (
-    <div className="flex gap-2">
-      <button className="rounded-lg bg-success-50 px-3 py-1.5 text-xs font-medium text-success-600 transition-colors duration-200 hover:bg-success-500 hover:text-white cursor-pointer">
-        Approve
-      </button>
-      <button className="rounded-lg bg-danger-50 px-3 py-1.5 text-xs font-medium text-danger-600 transition-colors duration-200 hover:bg-danger-500 hover:text-white cursor-pointer">
-        Reject
-      </button>
-    </div>
-  )},
+  {
+    key: "name",
+    header: "Company",
+    render: (item: Supplier) => (
+      <span className="font-medium text-slate-900">{item.companyName}</span>
+    ),
+  },
+  {
+    key: "email",
+    header: "Email",
+    render: (item: Supplier) => item.user?.email ?? "—",
+  },
+  {
+    key: "date",
+    header: "Applied",
+    render: (item: Supplier) =>
+      new Date(item.createdAt).toISOString().slice(0, 10),
+  },
+  {
+    key: "actions",
+    header: "",
+    render: () => (
+      <div className="flex gap-2">
+        <button className="rounded-lg bg-success-50 px-3 py-1.5 text-xs font-medium text-success-600 transition-colors duration-200 hover:bg-success-500 hover:text-white cursor-pointer">
+          Approve
+        </button>
+        <button className="rounded-lg bg-danger-50 px-3 py-1.5 text-xs font-medium text-danger-600 transition-colors duration-200 hover:bg-danger-500 hover:text-white cursor-pointer">
+          Reject
+        </button>
+      </div>
+    ),
+  },
 ];
 
 export default function DashboardPage() {
+  const { data: orders } = useQuery<Order[], Error>({
+    queryKey: ["orders"],
+    queryFn: () => api.orders.list(),
+  });
+  const { data: users } = useQuery<User[], Error>({
+    queryKey: ["users"],
+    queryFn: () => api.users.list(),
+  });
+  const { data: suppliers } = useQuery<Supplier[], Error>({
+    queryKey: ["suppliers"],
+    queryFn: () => api.suppliers.list(),
+  });
+
+  const totalRevenue = (orders ?? [])
+    .filter((o) => o.status === "completed")
+    .reduce((sum, o) => sum + Number(o.total), 0);
+  const totalOrders = orders?.length ?? 0;
+  const activeUsers = users?.length ?? 0;
+  const activeSuppliers = (suppliers ?? []).filter(
+    (s) => s.status === "active",
+  ).length;
+  const pendingOrders = (orders ?? []).filter(
+    (o) => o.status === "pending",
+  ).length;
+
+  const stats = [
+    {
+      title: "Total Revenue",
+      value: formatMoney(totalRevenue),
+      change: "—",
+      trend: "up" as const,
+      icon: DollarSign,
+      iconColor: "text-success-600",
+      iconBg: "bg-success-50",
+    },
+    {
+      title: "Total Orders",
+      value: String(totalOrders),
+      change: "—",
+      trend: "up" as const,
+      icon: ShoppingCart,
+      iconColor: "text-primary-600",
+      iconBg: "bg-primary-50",
+    },
+    {
+      title: "Active Users",
+      value: String(activeUsers),
+      change: "—",
+      trend: "up" as const,
+      icon: Users,
+      iconColor: "text-primary-600",
+      iconBg: "bg-primary-100",
+    },
+    {
+      title: "Active Suppliers",
+      value: String(activeSuppliers),
+      change: "—",
+      trend: "up" as const,
+      icon: Truck,
+      iconColor: "text-warning-600",
+      iconBg: "bg-warning-50",
+    },
+  ];
+
+  const recentOrders = (orders ?? []).slice(0, 5);
+  const pendingSuppliers = (suppliers ?? []).filter(
+    (s) => s.status === "pending",
+  );
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -135,8 +203,12 @@ export default function DashboardPage() {
                 <Clock className="h-4 w-4 text-warning-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-900">Pending Orders</p>
-                <p className="text-2xl font-semibold text-slate-900 font-mono">23</p>
+                <p className="text-sm font-medium text-slate-900">
+                  Pending Orders
+                </p>
+                <p className="text-2xl font-semibold text-slate-900 font-mono">
+                  {pendingOrders}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -144,8 +216,12 @@ export default function DashboardPage() {
                 <TrendingUp className="h-4 w-4 text-primary-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-900">Conversion Rate</p>
-                <p className="text-2xl font-semibold text-slate-900 font-mono">3.24%</p>
+                <p className="text-sm font-medium text-slate-900">
+                  Conversion Rate
+                </p>
+                <p className="text-2xl font-semibold text-slate-900 font-mono">
+                  —
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -153,8 +229,12 @@ export default function DashboardPage() {
                 <CheckCircle className="h-4 w-4 text-success-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-900">Fulfillment Rate</p>
-                <p className="text-2xl font-semibold text-slate-900 font-mono">97.8%</p>
+                <p className="text-sm font-medium text-slate-900">
+                  Fulfillment Rate
+                </p>
+                <p className="text-2xl font-semibold text-slate-900 font-mono">
+                  —
+                </p>
               </div>
             </div>
           </div>
