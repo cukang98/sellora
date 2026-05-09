@@ -1,43 +1,80 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api/client";
+import type { Order } from "@sollera/api-client";
 import { DataTable } from "@/components/data-table";
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader } from "@/components/page-header";
 
-const orders = [
-  { id: "ORD-001", customer: "Alice Johnson", items: 3, total: "$245.00", status: "completed", date: "2026-05-08" },
-  { id: "ORD-002", customer: "Bob Smith", items: 1, total: "$189.50", status: "processing", date: "2026-05-08" },
-  { id: "ORD-003", customer: "Carol White", items: 5, total: "$532.00", status: "pending", date: "2026-05-07" },
-  { id: "ORD-004", customer: "Dan Brown", items: 2, total: "$67.25", status: "shipped", date: "2026-05-07" },
-  { id: "ORD-005", customer: "Eve Davis", items: 4, total: "$1,200.00", status: "completed", date: "2026-05-06" },
-  { id: "ORD-006", customer: "Frank Miller", items: 1, total: "$45.99", status: "cancelled", date: "2026-05-06" },
-  { id: "ORD-007", customer: "Grace Lee", items: 2, total: "$158.00", status: "pending", date: "2026-05-05" },
-  { id: "ORD-008", customer: "Henry Park", items: 6, total: "$890.00", status: "processing", date: "2026-05-05" },
-];
+function formatMoney(value: string): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? `$${n.toFixed(2)}` : value;
+}
 
 const columns = [
-  { key: "id", header: "Order ID", render: (item: typeof orders[0]) => (
-    <span className="font-mono text-sm font-medium text-primary-600">{item.id}</span>
-  )},
-  { key: "customer", header: "Customer", render: (item: typeof orders[0]) => (
-    <span className="font-medium text-slate-900">{item.customer}</span>
-  )},
-  { key: "items", header: "Items", render: (item: typeof orders[0]) => (
-    <span className="font-mono">{item.items}</span>
-  )},
-  { key: "total", header: "Total", render: (item: typeof orders[0]) => (
-    <span className="font-mono font-medium">{item.total}</span>
-  )},
-  { key: "status", header: "Status", render: (item: typeof orders[0]) => (
-    <StatusBadge status={item.status} />
-  )},
-  { key: "date", header: "Date" },
-  { key: "actions", header: "", render: () => (
-    <button className="text-sm font-medium text-primary-600 transition-colors duration-200 hover:text-primary-700 cursor-pointer">
-      View
-    </button>
-  )},
+  {
+    key: "id",
+    header: "Order ID",
+    render: (item: Order) => (
+      <span className="font-mono text-sm font-medium text-primary-600">
+        {item.id.slice(0, 8)}
+      </span>
+    ),
+  },
+  {
+    key: "customer",
+    header: "Customer",
+    render: (item: Order) => (
+      <span className="font-medium text-slate-900">
+        {item.user?.name ?? item.user?.email ?? "—"}
+      </span>
+    ),
+  },
+  {
+    key: "items",
+    header: "Items",
+    render: (item: Order) => (
+      <span className="font-mono">
+        {item.items?.reduce((sum, i) => sum + i.quantity, 0) ?? 0}
+      </span>
+    ),
+  },
+  {
+    key: "total",
+    header: "Total",
+    render: (item: Order) => (
+      <span className="font-mono font-medium">{formatMoney(item.total)}</span>
+    ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (item: Order) => <StatusBadge status={item.status} />,
+  },
+  {
+    key: "date",
+    header: "Date",
+    render: (item: Order) =>
+      new Date(item.createdAt).toISOString().slice(0, 10),
+  },
+  {
+    key: "actions",
+    header: "",
+    render: () => (
+      <button className="text-sm font-medium text-primary-600 transition-colors duration-200 hover:text-primary-700 cursor-pointer">
+        View
+      </button>
+    ),
+  },
 ];
 
 export default function OrdersPage() {
+  const { data, error, isPending } = useQuery<Order[], Error>({
+    queryKey: ["orders"],
+    queryFn: () => api.orders.list(),
+  });
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -45,22 +82,19 @@ export default function OrdersPage() {
         description="Track and manage all marketplace orders"
       />
 
-      <div className="flex gap-2">
-        {["All", "Pending", "Processing", "Shipped", "Completed", "Cancelled"].map((filter) => (
-          <button
-            key={filter}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200 cursor-pointer ${
-              filter === "All"
-                ? "bg-primary-50 text-primary-700"
-                : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-            }`}
-          >
-            {filter}
-          </button>
-        ))}
-      </div>
+      {error && (
+        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+          {error.message ?? "Failed to load orders"}
+        </div>
+      )}
 
-      <DataTable columns={columns} data={orders} />
+      {isPending ? (
+        <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-400">
+          Loading…
+        </div>
+      ) : (
+        <DataTable columns={columns} data={data ?? []} />
+      )}
     </div>
   );
 }
