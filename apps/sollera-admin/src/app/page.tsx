@@ -97,18 +97,26 @@ const supplierColumns = [
 ];
 
 export default function DashboardPage() {
-  const { data: orders } = useQuery<Order[], Error>({
+  const ordersQuery = useQuery<Order[], Error>({
     queryKey: ["orders"],
     queryFn: () => api.orders.list(),
   });
-  const { data: users } = useQuery<User[], Error>({
+  const usersQuery = useQuery<User[], Error>({
     queryKey: ["users"],
     queryFn: () => api.users.list(),
   });
-  const { data: suppliers } = useQuery<Supplier[], Error>({
+  const suppliersQuery = useQuery<Supplier[], Error>({
     queryKey: ["suppliers"],
     queryFn: () => api.suppliers.list(),
   });
+
+  const orders = ordersQuery.data;
+  const users = usersQuery.data;
+  const suppliers = suppliersQuery.data;
+  const firstError =
+    ordersQuery.error ?? usersQuery.error ?? suppliersQuery.error;
+  const isInitialLoad =
+    ordersQuery.isPending || usersQuery.isPending || suppliersQuery.isPending;
 
   const totalRevenue = (orders ?? [])
     .filter((o) => o.status === "completed")
@@ -173,11 +181,23 @@ export default function DashboardPage() {
         description="Overview of your marketplace performance"
       />
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <StatCard key={stat.title} {...stat} />
-        ))}
-      </div>
+      {firstError && (
+        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+          {firstError.message ?? "Failed to load dashboard data"}
+        </div>
+      )}
+
+      {isInitialLoad ? (
+        <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-400">
+          Loading…
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => (
+            <StatCard key={stat.title} {...stat} />
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
         <div className="space-y-2 xl:col-span-3">
