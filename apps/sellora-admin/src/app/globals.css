@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top left, rgba(139, 90, 43, 0.16), transparent 34rem),
+    linear-gradient(135deg, #f6f1e8 0%, #fffaf2 54%, #edf4ef 100%);
+  color: #1e2520;
+}
+
+a {
+  color: inherit;
+}
+
+@theme {
+  --color-primary-50: #fff7ed;
+  --color-primary-100: #f4e2c3;
+  --color-primary-200: #e6c690;
+  --color-primary-300: #d9aa62;
+  --color-primary-400: #bd7d36;
+  --color-primary-500: #8b5a2b;
+  --color-primary-600: #744823;
+  --color-primary-700: #5d391d;
+  --color-primary-800: #462c19;
+  --color-primary-900: #2d2119;
+
+  --color-success-50: #f0fdf4;
+  --color-success-500: #2f9e75;
+  --color-success-600: #23795b;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-500: #d8891f;
+  --color-warning-600: #a86718;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-500: #c24132;
+  --color-danger-600: #a13429;
+
+  --font-sans: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+}

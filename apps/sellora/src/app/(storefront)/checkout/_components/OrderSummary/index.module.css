@@ -1,0 +1,96 @@
+.summary {
+  position: sticky;
+  top: 124px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.summary h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display), "Rubik", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.image {
+  position: relative;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: var(--surface-rail);
+}
+
+.itemName {
+  font-size: 0.86rem;
+}
+
+.quantity {
+  color: var(--muted);
+}
+
+.totals {
+  margin-top: 6px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.total strong {
+  color: var(--price);
+}
+
+.fineprint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.shield {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@media (max-width: 1080px) {
+  .summary {
+    position: static;
+  }
+}

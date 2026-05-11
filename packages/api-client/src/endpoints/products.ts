@@ -7,6 +7,8 @@ export type ProductsApi = {
     status?: string;
     categoryId?: string;
     supplierId?: string;
+    pageIndex?: number;
+    pageSize?: number;
   }): Promise<Product[]>;
   get(id: string): Promise<Product>;
   create(data: {
@@ -37,6 +39,8 @@ export function createProductsApi(verbs: Verbs): ProductsApi {
       if (filters?.status) params.set("status", filters.status);
       if (filters?.categoryId) params.set("categoryId", filters.categoryId);
       if (filters?.supplierId) params.set("supplierId", filters.supplierId);
+      if (filters?.pageIndex) params.set("pageIndex", String(filters.pageIndex));
+      if (filters?.pageSize) params.set("pageSize", String(filters.pageSize));
       const qs = params.toString();
       return verbs.get<Product[]>(`/products${qs ? `?${qs}` : ""}`);
     },

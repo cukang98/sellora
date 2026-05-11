@@ -1,0 +1,108 @@
+:root {
+  --navy-900: #0f1722;
+  --navy-800: #131a22;
+  --navy-700: #232f3e;
+  --navy-600: #37475a;
+  --ink: #0f1111;
+  --ink-soft: #1d2229;
+  --muted: #565959;
+  --muted-2: #6e7a83;
+  --line: #d5d9d9;
+  --line-strong: #b7bdbf;
+  --surface: #ffffff;
+  --surface-alt: #f7f8fa;
+  --surface-rail: #eaeded;
+  --surface-tint: #f3f4f6;
+  --yellow: #ffd814;
+  --yellow-hover: #f7ca00;
+  --yellow-press: #f0b800;
+  --orange: #ff9900;
+  --orange-deep: #c45500;
+  --price: #b12704;
+  --success: #007600;
+  --link: #007185;
+  --link-hover: #c7511f;
+  --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.06);
+  --shadow-md: 0 2px 6px rgba(15, 17, 17, 0.12);
+  --shadow-lg: 0 12px 28px rgba(15, 17, 17, 0.18);
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--surface-rail);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--surface-rail);
+  color: var(--ink);
+  font-family: var(--font-sans), "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+a:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(255, 153, 0, 0.32);
+}
+
+.font-display {
+  font-family: var(--font-display), "Rubik", system-ui, sans-serif;
+}
+
+.ant-btn-primary {
+  background: var(--yellow) !important;
+  border-color: var(--yellow-press) !important;
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+}
+
+.ant-btn-primary:hover {
+  background: var(--yellow-hover) !important;
+  border-color: var(--yellow-press) !important;
+  color: var(--ink) !important;
+}
+
+.ant-drawer-content,
+.ant-modal-content {
+  border-radius: var(--radius-md) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

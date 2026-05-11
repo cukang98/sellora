@@ -5,6 +5,7 @@ import axios, {
   type AxiosError,
 } from "axios";
 import { ApiError, normalizeAxiosError } from "./errors";
+import type { ApiResponse } from "./types";
 import { createProductsApi, type ProductsApi } from "./endpoints/products";
 import { createOrdersApi, type OrdersApi } from "./endpoints/orders";
 import { createSuppliersApi, type SuppliersApi } from "./endpoints/suppliers";
@@ -34,6 +35,19 @@ export type ApiClient = Verbs & {
   categories: CategoriesApi;
 };
 
+function isApiResponse<T>(payload: unknown): payload is ApiResponse<T> {
+  if (!payload || typeof payload !== "object") {
+    return false;
+  }
+
+  return (
+    "success" in payload &&
+    "data" in payload &&
+    "msg" in payload &&
+    "code" in payload
+  );
+}
+
 export function createApiClient(config: ApiClientConfig): ApiClient {
   const instance = axios.create({
     baseURL: config.baseURL,
@@ -61,12 +75,29 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     },
   );
 
+  const unwrap = <T>(payload: ApiResponse<T> | T): T => {
+    if (isApiResponse<T>(payload)) {
+      if (payload.success) {
+        return payload.data;
+      }
+
+      throw new ApiError(payload.msg, payload.code, payload);
+    }
+
+    return payload as T;
+  };
+
   const verbs: Verbs = {
-    get: (path, c) => instance.get(path, c).then((r) => r.data),
-    post: (path, data, c) => instance.post(path, data, c).then((r) => r.data),
-    put: (path, data, c) => instance.put(path, data, c).then((r) => r.data),
-    patch: (path, data, c) => instance.patch(path, data, c).then((r) => r.data),
-    delete: (path, c) => instance.delete(path, c).then((r) => r.data),
+    get: <T>(path: string, c?: AxiosRequestConfig) =>
+      instance.get(path, c).then((r) => unwrap<T>(r.data)),
+    post: <T>(path: string, data?: unknown, c?: AxiosRequestConfig) =>
+      instance.post(path, data, c).then((r) => unwrap<T>(r.data)),
+    put: <T>(path: string, data?: unknown, c?: AxiosRequestConfig) =>
+      instance.put(path, data, c).then((r) => unwrap<T>(r.data)),
+    patch: <T>(path: string, data?: unknown, c?: AxiosRequestConfig) =>
+      instance.patch(path, data, c).then((r) => unwrap<T>(r.data)),
+    delete: <T>(path: string, c?: AxiosRequestConfig) =>
+      instance.delete(path, c).then((r) => unwrap<T>(r.data)),
   };
 
   return {

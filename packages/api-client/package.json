@@ -1,5 +1,5 @@
 {
-  "name": "@sollera/api-client",
+  "name": "@sellora/api-client",
   "version": "0.0.0",
   "private": true,
   "main": "./src/index.ts",
@@ -8,8 +8,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@sollera/shared": "*",
-    "@sollera/typescript-config": "*",
+    "@sellora/shared": "*",
+    "@sellora/typescript-config": "*",
     "axios": "^1.16.0"
   },
   "devDependencies": {

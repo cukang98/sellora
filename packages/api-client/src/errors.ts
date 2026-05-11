@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-type ServerErrorBody = { error?: string } | undefined;
+type ServerErrorBody = { error?: string; msg?: string } | undefined;
 
 export function normalizeAxiosError(error: AxiosError): ApiError {
   if (!error.response) {
@@ -20,7 +20,7 @@ export function normalizeAxiosError(error: AxiosError): ApiError {
   }
   const status = error.response.status;
   const body = error.response.data as ServerErrorBody;
-  const serverMessage = body?.error;
+  const serverMessage = body?.msg ?? body?.error;
 
   if (status === 401) return new ApiError(serverMessage ?? "Unauthorized", 401, body);
   if (status === 403) return new ApiError(serverMessage ?? "Forbidden", 403, body);

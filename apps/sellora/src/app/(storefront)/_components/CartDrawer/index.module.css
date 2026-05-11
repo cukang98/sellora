@@ -1,0 +1,159 @@
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-family: var(--font-display), "Rubik", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 60vh;
+  text-align: center;
+}
+
+.empty h3 {
+  margin: 0;
+  font-family: var(--font-display), "Rubik", sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 110px);
+}
+
+.banner {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 153, 0, 0.12);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.banner strong {
+  color: var(--orange-deep);
+}
+
+.truck {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.image {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: var(--surface-rail);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.main a {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.main a:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+.price {
+  color: var(--price);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.summaryRow strong {
+  color: var(--ink);
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.total strong {
+  color: var(--price);
+}
+
+.ctaStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

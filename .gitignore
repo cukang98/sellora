@@ -14,7 +14,7 @@ out/
 .env.*.local
 
 # Prisma
-apps/sollera-api/prisma/migrations/**/migration_lock.toml
+apps/sellora-api/prisma/migrations/**/migration_lock.toml
 
 # OS
 .DS_Store

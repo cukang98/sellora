@@ -1,0 +1,83 @@
+.surface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.surface h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display), "Rubik", sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.surface p {
+  margin: 0;
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.skeletonCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.skeletonMedia,
+.skeletonLine,
+.skeletonBlock {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-rail);
+  border-radius: var(--radius-xs);
+}
+
+.skeletonMedia {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonLine {
+  height: 12px;
+}
+
+.wide {
+  width: 80%;
+}
+
+.short {
+  width: 50%;
+}
+
+.skeletonBlock {
+  height: 180px;
+}
+
+.skeletonMedia::after,
+.skeletonLine::after,
+.skeletonBlock::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.62), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}

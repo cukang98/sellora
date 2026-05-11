@@ -1,0 +1,69 @@
+.box {
+  position: sticky;
+  top: 124px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.price {
+  color: var(--ink);
+  font-family: var(--font-display), "Rubik", sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.shipping {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.shipping strong {
+  color: var(--success);
+}
+
+.stock {
+  color: var(--success);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.feature svg {
+  color: var(--muted);
+}
+
+.locationIcon {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@media (max-width: 1080px) {
+  .box {
+    position: static;
+  }
+}
