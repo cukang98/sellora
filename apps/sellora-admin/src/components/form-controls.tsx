@@ -25,5 +25,5 @@ export function Field({ label, children, hint }: FieldProps) {
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;
 
-  return <Alert type="error" showIcon message={message} />;
+  return <Alert type="error" showIcon title={message} />;
 }

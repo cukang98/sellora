@@ -1,16 +1,7 @@
-import type { Order } from "@sellora/api-client";
+import type { CreateOrderPayload, Order, OrderListParams } from "@sellora/api-client";
 import { GET, PATCH, POST, toQueryString } from "../request";
 
-export type OrderFilters = {
-  status?: string;
-  pageIndex?: number;
-  pageSize?: number;
-};
-
-export type CreateOrderPayload = {
-  total: number;
-  items: { productId: string; quantity: number; price: number }[];
-};
+export type OrderFilters = OrderListParams;
 
 export const ordersService = {
   list(filters?: OrderFilters) {

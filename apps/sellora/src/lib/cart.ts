@@ -2,7 +2,7 @@ import type { StoreProduct } from "@/lib/catalog";
 
 export type CartProduct = Pick<
   StoreProduct,
-  "id" | "name" | "price" | "images" | "category" | "supplier"
+  "id" | "name" | "price" | "images" | "coverImageUrl" | "category" | "supplier"
 >;
 
 export type CartLine = {

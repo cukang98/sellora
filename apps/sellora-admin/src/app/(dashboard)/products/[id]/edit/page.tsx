@@ -22,7 +22,7 @@ export default function EditProductPage() {
         description="Maintain catalogue quality, pricing, and publication state"
       />
 
-      {error && <Alert type="error" showIcon message={error.message} />}
+      {error && <Alert type="error" showIcon title={error.message} />}
       {isPending && (
         <Card>
           <Skeleton active paragraph={{ rows: 8 }} />

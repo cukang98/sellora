@@ -33,7 +33,7 @@ export function DataTable<T extends Record<string, unknown>>({
       columns={tableColumns}
       dataSource={data}
       pagination={data.length > 8 ? { pageSize: 8, showSizeChanger: false } : false}
-      rowKey={(record, index) => (typeof record.id === "string" ? record.id : String(index))}
+      rowKey={(record) => String(record.id)}
       locale={{ emptyText: emptyMessage }}
       scroll={{ x: "max-content" }}
     />

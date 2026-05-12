@@ -1,20 +1,25 @@
 import type { RequestHandler } from "express";
+import type { InviteSupplierPayload, StatusUpdatePayload, SupplierListParams } from "@sellora/shared";
+
 import {
   createInvitedSupplier,
   getSupplierById,
   getSuppliers,
+  updateSupplierProfile,
   updateSupplierStatus,
 } from "../services/suppliers.service.js";
 import { NotFoundError } from "../utils/errors.js";
 import { HTTP_STATUS } from "../utils/http-status.js";
 import { getPagination, makePageMeta } from "../utils/pagination.js";
-import { getRequiredParam } from "../utils/request.js";
+import { getRequiredParam, getStringQueryParam } from "../utils/request.js";
 import { sendSuccess } from "../utils/response.js";
 
 export const listSuppliers: RequestHandler = async (req, res) => {
-  const status = typeof req.query.status === "string" ? req.query.status : undefined;
+  const filters: SupplierListParams = {
+    status: getStringQueryParam(req, "status"),
+  };
   const pagination = getPagination(req);
-  const suppliers = await getSuppliers({ status }, pagination);
+  const suppliers = await getSuppliers(filters, pagination);
 
   sendSuccess(
     res,
@@ -26,17 +31,9 @@ export const listSuppliers: RequestHandler = async (req, res) => {
 };
 
 export const inviteSupplier: RequestHandler = async (req, res) => {
-  const body = req.body as {
-    email: string;
-    name?: string;
-    companyName: string;
-  };
+  const body = req.body as InviteSupplierPayload;
 
-  const supplier = await createInvitedSupplier({
-    email: body.email,
-    name: body.name,
-    companyName: body.companyName,
-  });
+  const supplier = await createInvitedSupplier(body);
 
   sendSuccess(res, supplier, HTTP_STATUS.CREATED);
 };
@@ -53,9 +50,16 @@ export const getSupplier: RequestHandler = async (req, res) => {
 };
 
 export const editSupplierStatus: RequestHandler = async (req, res) => {
-  const body = req.body as { status: string };
+  const body = req.body as StatusUpdatePayload;
   const id = getRequiredParam(req, "id");
   const supplier = await updateSupplierStatus(id, body.status);
+
+  sendSuccess(res, supplier);
+};
+
+export const editSupplierProfile: RequestHandler = async (req, res) => {
+  const id = getRequiredParam(req, "id");
+  const supplier = await updateSupplierProfile(id, req.body);
 
   sendSuccess(res, supplier);
 };

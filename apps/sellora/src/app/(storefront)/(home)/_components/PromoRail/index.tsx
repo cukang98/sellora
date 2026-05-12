@@ -19,11 +19,15 @@ export function PromoRail({ tiles }: { tiles: PromoTile[] }) {
         <Link href={tile.href ?? routes.products} className={styles.card} key={tile.title}>
           <h3>{tile.title}</h3>
           <div className={styles.thumbGrid}>
-            {tile.items.map((src, idx) => (
-              <div className={styles.thumb} key={`${tile.title}-${idx}`}>
-                <Image src={src} alt="" fill sizes="200px" />
-              </div>
-            ))}
+            {tile.items.length > 0
+              ? tile.items.map((src, idx) => (
+                  <div className={styles.thumb} key={`${tile.title}-${idx}`}>
+                    <Image src={src} alt="" fill sizes="200px" />
+                  </div>
+                ))
+              : Array.from({ length: 4 }).map((_, idx) => (
+                  <div className={styles.thumb} key={`${tile.title}-${idx}`} />
+                ))}
           </div>
           <span className={styles.link}>
             {tile.link} <ChevronRight size={14} style={{ verticalAlign: "middle" }} />

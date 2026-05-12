@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Container } from "@/app/(storefront)/_components/Common/Container";
-import { ErrorState } from "@/app/(storefront)/_components/Common/StateSurfaces";
+import { ErrorState, SkeletonBlock } from "@/app/(storefront)/_components/Common/StateSurfaces";
 import { StorefrontShell } from "@/app/(storefront)/_components/Layout/StorefrontShell";
 import { api } from "@/lib/api";
-import { editorialProducts, normalizeProduct } from "@/lib/catalog";
+import { normalizeProduct } from "@/lib/catalog";
 import { useCart } from "@/app/(storefront)/_components/Providers/CartProvider";
 import { BuyBox } from "../BuyBox";
 import { ProductGallery } from "../ProductGallery";
@@ -19,25 +19,31 @@ export function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [thumbIndex, setThumbIndex] = useState(0);
   const cart = useCart();
-  const fallbackProduct = editorialProducts.find((product) => product.id === params.id);
 
   const productQuery = useQuery({
     queryKey: ["products", params.id],
     queryFn: () => api.products.get(params.id),
-    enabled: !fallbackProduct,
   });
 
   const product = useMemo(() => {
-    if (fallbackProduct) {
-      return fallbackProduct;
-    }
-
     if (productQuery.data) {
-      return normalizeProduct(productQuery.data, 2);
+      return normalizeProduct(productQuery.data);
     }
 
     return null;
-  }, [fallbackProduct, productQuery.data]);
+  }, [productQuery.data]);
+
+  if (!product && productQuery.isLoading) {
+    return (
+      <StorefrontShell>
+        <Container className={styles.page}>
+          <SkeletonBlock />
+          <SkeletonBlock />
+          <SkeletonBlock />
+        </Container>
+      </StorefrontShell>
+    );
+  }
 
   if (!product && productQuery.isError) {
     return (
@@ -53,18 +59,20 @@ export function ProductDetailPage() {
     );
   }
 
-  const activeProduct = product ?? editorialProducts[0]!;
+  if (!product) {
+    return null;
+  }
 
   return (
     <StorefrontShell>
       <Container className={styles.page}>
-        <ProductGallery product={activeProduct} thumbIndex={thumbIndex} onThumbChange={setThumbIndex} />
-        <ProductInfo product={activeProduct} />
+        <ProductGallery product={product} thumbIndex={thumbIndex} onThumbChange={setThumbIndex} />
+        <ProductInfo product={product} />
         <BuyBox
-          product={activeProduct}
+          product={product}
           quantity={quantity}
           onQuantityChange={setQuantity}
-          onAddToCart={() => cart.addItem(activeProduct, quantity)}
+          onAddToCart={() => cart.addItem(product, quantity)}
         />
       </Container>
     </StorefrontShell>

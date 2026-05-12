@@ -1,12 +1,11 @@
+import type { CreateProductPayload, ProductListParams, UpdateProductPayload } from "@sellora/shared";
+
 import { prisma } from "../utils/db.js";
+import type { PaginationWindow } from "../utils/pagination.js";
 
 export async function getProducts(
-  filters?: {
-    status?: string;
-    categoryId?: string;
-    supplierId?: string;
-  },
-  pagination?: { skip?: number; take?: number },
+  filters?: ProductListParams,
+  pagination?: Pick<PaginationWindow, "skip" | "take">,
 ) {
   const where = {
     ...(filters?.status && { status: filters.status }),
@@ -20,6 +19,7 @@ export async function getProducts(
       include: {
         supplier: { select: { companyName: true } },
         category: { select: { name: true, slug: true } },
+        categories: { select: { id: true, name: true, slug: true } },
       },
       orderBy: { createdAt: "desc" },
       skip: pagination?.skip,
@@ -37,39 +37,41 @@ export async function getProductById(id: string) {
     include: {
       supplier: { select: { companyName: true } },
       category: { select: { name: true, slug: true } },
+      categories: { select: { id: true, name: true, slug: true } },
     },
   });
 }
 
-export async function createProduct(data: {
-  supplierId: string;
-  name: string;
-  description?: string;
-  price: number;
-  categoryId?: string;
-  images?: string[];
-}) {
+export async function createProduct(data: CreateProductPayload) {
+  const { categoryIds, ...productData } = data;
+
   return prisma.product.create({
     data: {
-      ...data,
-      price: data.price,
+      ...productData,
+      categoryId: productData.categoryId ?? categoryIds?.[0],
+      coverImageUrl: productData.coverImageUrl ?? productData.images?.[0],
+      categories: categoryIds
+        ? {
+            connect: categoryIds.map((id) => ({ id })),
+          }
+        : undefined,
     },
   });
 }
 
-export async function updateProduct(
-  id: string,
-  data: {
-    name?: string;
-    description?: string;
-    price?: number;
-    categoryId?: string;
-    status?: string;
-    images?: string[];
-  },
-) {
+export async function updateProduct(id: string, data: UpdateProductPayload) {
+  const { categoryIds, ...productData } = data;
+
   return prisma.product.update({
     where: { id },
-    data,
+    data: {
+      ...productData,
+      categoryId: categoryIds ? (categoryIds[0] ?? null) : productData.categoryId,
+      categories: categoryIds
+        ? {
+            set: categoryIds.map((categoryId) => ({ id: categoryId })),
+          }
+        : undefined,
+    },
   });
 }

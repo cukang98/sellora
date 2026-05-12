@@ -1,17 +1,13 @@
-import type { Category } from "@sellora/api-client";
+import type {
+  Category,
+  CategoryListParams,
+  CreateCategoryPayload,
+  DeleteCategoryResult,
+  UpdateCategoryPayload,
+} from "@sellora/api-client";
 import { DELETE, GET, PATCH, POST, toQueryString } from "../request";
 
-export type CategoryFilters = {
-  pageIndex?: number;
-  pageSize?: number;
-};
-
-export type CreateCategoryPayload = {
-  name: string;
-  slug: string;
-};
-
-export type UpdateCategoryPayload = Partial<CreateCategoryPayload>;
+export type CategoryFilters = CategoryListParams;
 
 export const categoriesService = {
   list(filters?: CategoryFilters) {
@@ -24,6 +20,6 @@ export const categoriesService = {
     return PATCH<Category>(`/categories/${id}`, data);
   },
   delete(id: string) {
-    return DELETE<{ id: string }>(`/categories/${id}`);
+    return DELETE<DeleteCategoryResult>(`/categories/${id}`);
   },
 };

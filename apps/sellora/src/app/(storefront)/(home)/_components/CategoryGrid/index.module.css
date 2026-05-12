@@ -32,11 +32,17 @@
 
 .art {
   position: relative;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   width: 64px;
   height: 64px;
   border-radius: 999px;
   background: var(--surface-rail);
+  color: var(--ink-soft);
+  font-family: var(--font-display), "Rubik", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
 }
 
 .art img {

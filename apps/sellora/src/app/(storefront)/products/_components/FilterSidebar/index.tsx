@@ -1,5 +1,5 @@
-import type { Category } from "@sellora/api-client";
 import type { ReactNode } from "react";
+import type { StoreCategory } from "@/lib/catalog";
 import styles from "./index.module.css";
 
 const ratingFilters = [4, 3, 2];
@@ -10,7 +10,7 @@ export function FilterSidebar({
   selectedCategory,
   onCategoryChange,
 }: {
-  categories: Category[];
+  categories: StoreCategory[];
   selectedCategory: string;
   onCategoryChange: (category: string) => void;
 }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -96,14 +97,20 @@ export function Sidebar() {
         >
           Settings
         </Button>
-        <Button
-          type="text"
-          block
-          icon={<LogoutOutlined />}
-          style={{ justifyContent: "flex-start", color: "#d8c7ae" }}
-        >
-          Sign Out
-        </Button>
+
+        <SignOutButton redirectUrl="/sign-in">
+          <Button
+            type="text"
+            block
+            icon={<LogoutOutlined />}
+            style={{
+              justifyContent: "flex-start",
+              color: "#d8c7ae",
+            }}
+          >
+            Sign Out
+          </Button>
+        </SignOutButton>
       </Space>
     </aside>
   );

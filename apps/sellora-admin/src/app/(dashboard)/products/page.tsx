@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Avatar, Button, Space, Typography } from "antd";
+import { Avatar, Button, Space, Tag, Typography } from "antd";
 import { EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +16,38 @@ function formatPrice(price: string): string {
   const n = Number(price);
 
   return Number.isFinite(n) ? `$${n.toFixed(2)}` : price;
+}
+
+function getDiscountLabel(product: Product): string | null {
+  if (!product.discountType || !product.discountValue) {
+    return null;
+  }
+
+  const value = Number(product.discountValue);
+
+  if (!Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+
+  return product.discountType === "percentage" ? `${value}% off` : `$${value.toFixed(2)} off`;
+}
+
+function getDiscountedPrice(product: Product): string | null {
+  if (!product.discountType || !product.discountValue) {
+    return null;
+  }
+
+  const price = Number(product.price);
+  const discountValue = Number(product.discountValue);
+
+  if (!Number.isFinite(price) || !Number.isFinite(discountValue) || discountValue <= 0) {
+    return null;
+  }
+
+  const discountedPrice =
+    product.discountType === "percentage" ? price * (1 - discountValue / 100) : price - discountValue;
+
+  return `$${Math.max(discountedPrice, 0).toFixed(2)}`;
 }
 
 export default function ProductsPage() {
@@ -34,7 +66,7 @@ export default function ProductsPage() {
             <Avatar
               shape="square"
               size={44}
-              src={item.images[0]}
+              src={item.coverImageUrl ?? item.images[0]}
               style={{ backgroundColor: "#f4e2c3", color: "#8b5a2b" }}
             >
               IMG
@@ -49,21 +81,51 @@ export default function ProductsPage() {
         ),
       },
       {
-        key: "category",
-        header: "Category",
-        render: (item: Product) => item.category?.name ?? "-",
+        key: "categories",
+        header: "Categories",
+        render: (item: Product) => {
+          const categories = item.categories?.length ? item.categories : item.category ? [item.category] : [];
+
+          return categories.length > 0 ? (
+            <Space wrap size={4}>
+              {categories.map((category) => (
+                <Tag key={category.slug}>{category.name}</Tag>
+              ))}
+            </Space>
+          ) : (
+            "-"
+          );
+        },
       },
       {
         key: "price",
         header: "Price",
-        render: (item: Product) => (
-          <Typography.Text code>{formatPrice(item.price)}</Typography.Text>
-        ),
+        render: (item: Product) => {
+          const discountedPrice = getDiscountedPrice(item);
+
+          return (
+            <Space direction="vertical" size={0}>
+              <Typography.Text code delete={Boolean(discountedPrice)}>
+                {formatPrice(item.price)}
+              </Typography.Text>
+              {discountedPrice && <Typography.Text strong>{discountedPrice}</Typography.Text>}
+            </Space>
+          );
+        },
       },
       {
         key: "status",
         header: "Status",
         render: (item: Product) => <StatusBadge status={item.status} />,
+      },
+      {
+        key: "discount",
+        header: "Discount",
+        render: (item: Product) => {
+          const label = getDiscountLabel(item);
+
+          return label ? <Tag color="green">{label}</Tag> : "-";
+        },
       },
       {
         key: "actions",

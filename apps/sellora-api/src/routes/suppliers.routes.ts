@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  editSupplierProfile,
   editSupplierStatus,
   getSupplier,
   inviteSupplier,
@@ -17,4 +18,9 @@ suppliersRouter.patch(
   "/:id",
   requireRole("admin"),
   asyncHandler(editSupplierStatus),
+);
+suppliersRouter.patch(
+  "/:id/profile",
+  requireRole("admin"),
+  asyncHandler(editSupplierProfile),
 );

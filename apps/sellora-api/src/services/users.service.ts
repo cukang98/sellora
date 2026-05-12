@@ -1,6 +1,9 @@
-import { prisma } from "../utils/db.js";
+import type { CreateUserPayload } from "@sellora/shared";
 
-export async function getUsers(pagination?: { skip?: number; take?: number }) {
+import { prisma } from "../utils/db.js";
+import type { PaginationWindow } from "../utils/pagination.js";
+
+export async function getUsers(pagination?: Pick<PaginationWindow, "skip" | "take">) {
   const [items, totalItem] = await prisma.$transaction([
     prisma.user.findMany({
       orderBy: { createdAt: "desc" },
@@ -20,12 +23,7 @@ export async function getUserByClerkId(clerkId: string) {
   });
 }
 
-export async function createUser(data: {
-  clerkId: string;
-  email: string;
-  name?: string;
-  role?: string;
-}) {
+export async function createUser(data: CreateUserPayload & { clerkId: string }) {
   return prisma.user.create({ data });
 }
 

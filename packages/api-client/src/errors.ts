@@ -25,5 +25,6 @@ export function normalizeAxiosError(error: AxiosError): ApiError {
   if (status === 401) return new ApiError(serverMessage ?? "Unauthorized", 401, body);
   if (status === 403) return new ApiError(serverMessage ?? "Forbidden", 403, body);
   if (status >= 500) return new ApiError(serverMessage ?? "Server error", status, body);
+
   return new ApiError(serverMessage ?? "Request failed", status, body);
 }

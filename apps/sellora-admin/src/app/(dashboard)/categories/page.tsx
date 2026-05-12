@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { App, Button, Card, Popconfirm, Space, Statistic, Typography } from "antd";
+import { App, Button, Card, Popconfirm, Space, Statistic, Tag, Typography } from "antd";
 import { EditOutlined, PlusOutlined, DeleteOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { categoriesService } from "@/services/categories";
@@ -31,6 +31,15 @@ export default function CategoriesPage() {
     },
   });
 
+  const topLevelCategories = (data ?? []).filter((category) => !category.parentId);
+  const childrenByParent = (data ?? []).reduce<Record<string, Category[]>>((acc, category) => {
+    if (category.parentId) {
+      acc[category.parentId] = [...(acc[category.parentId] ?? []), category];
+    }
+
+    return acc;
+  }, {});
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -50,8 +59,9 @@ export default function CategoriesPage() {
           ? Array.from({ length: 6 }).map((_, index) => (
               <Card key={index} loading style={{ minHeight: 168 }} />
             ))
-          : (data ?? []).map((category) => {
+          : topLevelCategories.map((category) => {
               const productCount = category._count?.products ?? 0;
+              const childCategories = childrenByParent[category.id] ?? [];
 
               return (
                 <Card
@@ -75,7 +85,7 @@ export default function CategoriesPage() {
                     </Popconfirm>,
                   ]}
                 >
-                  <Space direction="vertical" size={10} style={{ width: "100%" }}>
+                  <Space orientation="vertical" size={10} style={{ width: "100%" }}>
                     <div>
                       <Typography.Title level={4} style={{ margin: 0 }}>
                         {category.name}
@@ -83,6 +93,15 @@ export default function CategoriesPage() {
                       <Typography.Text code>/{category.slug}</Typography.Text>
                     </div>
                     <Statistic title="Products" value={productCount} />
+                    {childCategories.length > 0 && (
+                      <Space wrap size={6}>
+                        {childCategories.map((child) => (
+                          <Tag key={child.id}>
+                            {child.name} / {child.slug}
+                          </Tag>
+                        ))}
+                      </Space>
+                    )}
                   </Space>
                 </Card>
               );

@@ -1,4 +1,6 @@
 import type { RequestHandler } from "express";
+import type { CreateProductPayload, ProductListParams, UpdateProductPayload } from "@sellora/shared";
+
 import {
   createProduct,
   getProductById,
@@ -8,15 +10,17 @@ import {
 import { NotFoundError } from "../utils/errors.js";
 import { HTTP_STATUS } from "../utils/http-status.js";
 import { getPagination, makePageMeta } from "../utils/pagination.js";
-import { getRequiredParam } from "../utils/request.js";
+import { getRequiredParam, getStringQueryParam } from "../utils/request.js";
 import { sendSuccess } from "../utils/response.js";
 
 export const listProducts: RequestHandler = async (req, res) => {
-  const status = typeof req.query.status === "string" ? req.query.status : undefined;
-  const categoryId = typeof req.query.categoryId === "string" ? req.query.categoryId : undefined;
-  const supplierId = typeof req.query.supplierId === "string" ? req.query.supplierId : undefined;
+  const filters: ProductListParams = {
+    status: getStringQueryParam(req, "status"),
+    categoryId: getStringQueryParam(req, "categoryId"),
+    supplierId: getStringQueryParam(req, "supplierId"),
+  };
   const pagination = getPagination(req);
-  const products = await getProducts({ status, categoryId, supplierId }, pagination);
+  const products = await getProducts(filters, pagination);
 
   sendSuccess(
     res,
@@ -28,7 +32,8 @@ export const listProducts: RequestHandler = async (req, res) => {
 };
 
 export const addProduct: RequestHandler = async (req, res) => {
-  const product = await createProduct(req.body);
+  const body = req.body as CreateProductPayload;
+  const product = await createProduct(body);
 
   sendSuccess(res, product, HTTP_STATUS.CREATED);
 };
@@ -46,7 +51,8 @@ export const getProduct: RequestHandler = async (req, res) => {
 
 export const editProduct: RequestHandler = async (req, res) => {
   const id = getRequiredParam(req, "id");
-  const product = await updateProduct(id, req.body);
+  const body = req.body as UpdateProductPayload;
+  const product = await updateProduct(id, body);
 
   sendSuccess(res, product);
 };

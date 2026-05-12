@@ -1,17 +1,12 @@
-import type { Supplier } from "@sellora/api-client";
+import type {
+  InviteSupplierPayload,
+  Supplier,
+  SupplierListParams,
+  UpdateSupplierProfilePayload,
+} from "@sellora/api-client";
 import { GET, PATCH, POST, toQueryString } from "../request";
 
-export type SupplierFilters = {
-  status?: string;
-  pageIndex?: number;
-  pageSize?: number;
-};
-
-export type InviteSupplierPayload = {
-  email: string;
-  name?: string;
-  companyName: string;
-};
+export type SupplierFilters = SupplierListParams;
 
 export const suppliersService = {
   list(filters?: SupplierFilters) {
@@ -22,6 +17,9 @@ export const suppliersService = {
   },
   invite(data: InviteSupplierPayload) {
     return POST<Supplier>("/suppliers", data);
+  },
+  update(id: string, data: UpdateSupplierProfilePayload) {
+    return PATCH<Supplier>(`/suppliers/${id}/profile`, data);
   },
   updateStatus(id: string, status: string) {
     return PATCH<Supplier>(`/suppliers/${id}`, { status });

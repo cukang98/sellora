@@ -1,4 +1,6 @@
 import type { RequestHandler } from "express";
+import type { CreateCategoryPayload, UpdateCategoryPayload } from "@sellora/shared";
+
 import {
   createCategory,
   deleteCategory,
@@ -24,14 +26,14 @@ export const listCategories: RequestHandler = async (req, res) => {
 };
 
 export const addCategory: RequestHandler = async (req, res) => {
-  const body = req.body as { name: string; slug: string };
+  const body = req.body as CreateCategoryPayload;
   const category = await createCategory(body);
 
   sendSuccess(res, category, HTTP_STATUS.CREATED);
 };
 
 export const editCategory: RequestHandler = async (req, res) => {
-  const body = req.body as { name?: string; slug?: string };
+  const body = req.body as UpdateCategoryPayload;
   const id = getRequiredParam(req, "id");
   const category = await updateCategory(id, body);
 

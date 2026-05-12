@@ -2,15 +2,16 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { App, Button, Card, Form, Input, Space } from "antd";
+import { App, Button, Card, Form, Input, Select, Space } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Category } from "@sellora/api-client";
 import { categoriesService } from "@/services/categories";
 
 type CategoryFormValues = {
   name: string;
   slug: string;
+  parentId?: string;
 };
 
 type CategoryFormProps = {
@@ -31,9 +32,18 @@ export function CategoryForm({ category }: CategoryFormProps) {
   const queryClient = useQueryClient();
   const { message } = App.useApp();
 
+  const { data: categories, isPending: categoriesLoading } = useQuery<Category[], Error>({
+    queryKey: ["categories"],
+    queryFn: () => categoriesService.list(),
+  });
+
   useEffect(() => {
     if (category) {
-      form.setFieldsValue({ name: category.name, slug: category.slug });
+      form.setFieldsValue({
+        name: category.name,
+        slug: category.slug,
+        parentId: category.parentId ?? undefined,
+      });
     }
   }, [category, form]);
 
@@ -42,6 +52,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
       const payload = {
         name: values.name.trim(),
         slug: slugify(values.slug),
+        parentId: values.parentId || undefined,
       };
 
       if (category) {
@@ -65,7 +76,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
       <Form<CategoryFormValues>
         form={form}
         layout="vertical"
-        initialValues={{ name: "", slug: "" }}
+        initialValues={{ name: "", slug: "", parentId: undefined }}
         onFinish={(values) => saveCategory.mutate(values)}
         onValuesChange={(changed, values) => {
           if ("name" in changed && !values.slug) {
@@ -89,6 +100,21 @@ export function CategoryForm({ category }: CategoryFormProps) {
           tooltip="Stable URL-safe identifier for storefront browsing."
         >
           <Input placeholder="fresh-produce" />
+        </Form.Item>
+
+        <Form.Item
+          label="Parent category"
+          name="parentId"
+          tooltip="Optional. Only one child level is supported."
+        >
+          <Select
+            allowClear
+            loading={categoriesLoading}
+            placeholder="Top-level category"
+            options={(categories ?? [])
+              .filter((item) => !item.parentId && item.id !== category?.id)
+              .map((item) => ({ value: item.id, label: item.name }))}
+          />
         </Form.Item>
 
         <Space>

@@ -6,7 +6,7 @@ import { Container } from "@/app/(storefront)/_components/Common/Container";
 import styles from "./index.module.css";
 
 type HeroSlide = {
-  image: string;
+  image?: string;
   tagline: string;
   title: string;
   subtitle: string;
@@ -34,7 +34,9 @@ export function HeroSection({
     <section className={styles.band}>
       <Container className={styles.grid}>
         <Link href={slide.primary.href} className={styles.poster}>
-          <Image src={slide.image} alt={slide.title} fill sizes="(max-width: 1080px) 100vw, 65vw" priority />
+          {slide.image ? (
+            <Image src={slide.image} alt={slide.title} fill sizes="(max-width: 1080px) 100vw, 65vw" priority />
+          ) : null}
           <div className={styles.scrim} />
           <div className={styles.content}>
             <p className={styles.tagline}>{slide.tagline}</p>

@@ -12,21 +12,16 @@ export function ProductGallery({
   thumbIndex: number;
   onThumbChange: (index: number) => void;
 }) {
-  const galleryImages = [
-    productImage(product, thumbIndex),
-    productImage(product, 0),
-    productImage(product, 1),
-    productImage(product, 2),
-    productImage(product, 3),
-  ];
+  const galleryImages = product.images.length > 0 ? product.images : [productImage(product)];
+  const activeImage = galleryImages[thumbIndex] ?? galleryImages[0]!;
 
   return (
     <div className={styles.gallery}>
       <div className={styles.primary}>
-        <Image src={galleryImages[0]!} alt={product.name} fill sizes="(max-width: 1080px) 100vw, 36vw" priority />
+        <Image src={activeImage} alt={product.name} fill sizes="(max-width: 1080px) 100vw, 36vw" priority />
       </div>
       <div className={styles.thumbs}>
-        {galleryImages.slice(1, 5).map((src, idx) => (
+        {galleryImages.slice(0, 5).map((src, idx) => (
           <button
             type="button"
             key={`${product.id}-${idx}`}

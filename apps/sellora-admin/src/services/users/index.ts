@@ -1,17 +1,7 @@
-import type { User } from "@sellora/api-client";
+import type { CreateUserPayload, User, UserListParams } from "@sellora/api-client";
 import { GET, POST, toQueryString } from "../request";
 
-export type UserFilters = {
-  pageIndex?: number;
-  pageSize?: number;
-};
-
-export type CreateUserPayload = {
-  email: string;
-  name?: string;
-  role?: string;
-  clerkId?: string;
-};
+export type UserFilters = UserListParams;
 
 export const usersService = {
   list(filters?: UserFilters) {

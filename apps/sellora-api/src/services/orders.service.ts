@@ -1,11 +1,19 @@
+import type { CreateOrderPayload, OrderListParams } from "@sellora/shared";
+
 import { prisma } from "../utils/db.js";
+import type { PaginationWindow } from "../utils/pagination.js";
+
+type OrderFilters = OrderListParams & {
+  userId?: string;
+};
+
+type CreateOrderForUserPayload = CreateOrderPayload & {
+  userId: string;
+};
 
 export async function getOrders(
-  filters?: {
-    userId?: string;
-    status?: string;
-  },
-  pagination?: { skip?: number; take?: number },
+  filters?: OrderFilters,
+  pagination?: Pick<PaginationWindow, "skip" | "take">,
 ) {
   const where = {
     ...(filters?.userId && { userId: filters.userId }),
@@ -53,11 +61,7 @@ export async function getOrderById(id: string) {
   });
 }
 
-export async function createOrder(data: {
-  userId: string;
-  total: number;
-  items: { productId: string; quantity: number; price: number }[];
-}) {
+export async function createOrder(data: CreateOrderForUserPayload) {
   return prisma.order.create({
     data: {
       userId: data.userId,

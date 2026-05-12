@@ -7,7 +7,7 @@ type CloudinaryUploadResponse = {
 };
 
 const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-const uploadPreset = "product_upload";
+const uploadPreset = "upload_preset";
 
 export async function uploadProductImage(source: File | string): Promise<string> {
   if (!cloudName || !uploadPreset) {

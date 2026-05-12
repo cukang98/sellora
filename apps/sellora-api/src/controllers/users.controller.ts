@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { RequestHandler } from "express";
+import type { CreateUserPayload } from "@sellora/shared";
+
 import { createUser, getUsers } from "../services/users.service.js";
 import { HTTP_STATUS } from "../utils/http-status.js";
 import { getPagination, makePageMeta } from "../utils/pagination.js";
@@ -19,12 +21,7 @@ export const listUsers: RequestHandler = async (req, res) => {
 };
 
 export const addUser: RequestHandler = async (req, res) => {
-  const body = req.body as {
-    clerkId?: string;
-    email: string;
-    name?: string;
-    role?: string;
-  };
+  const body = req.body as CreateUserPayload;
 
   const user = await createUser({
     clerkId: body.clerkId ?? `manual_${randomUUID()}`,

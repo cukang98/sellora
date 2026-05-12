@@ -1,14 +1,18 @@
 import type { RequestHandler } from "express";
+import type { CreateOrderPayload, OrderListParams, StatusUpdatePayload } from "@sellora/shared";
+
 import { createOrder, getOrderById, getOrders, updateOrderStatus } from "../services/orders.service.js";
 import { prisma } from "../utils/db.js";
 import { AuthError, NotFoundError } from "../utils/errors.js";
 import { HTTP_STATUS } from "../utils/http-status.js";
 import { getPagination, makePageMeta } from "../utils/pagination.js";
-import { getRequiredParam } from "../utils/request.js";
+import { getRequiredParam, getStringQueryParam } from "../utils/request.js";
 import { sendSuccess } from "../utils/response.js";
 
 export const listOrders: RequestHandler = async (req, res) => {
-  const status = typeof req.query.status === "string" ? req.query.status : undefined;
+  const filters: OrderListParams = {
+    status: getStringQueryParam(req, "status"),
+  };
   const pagination = getPagination(req);
   const authUser = req.authUser;
 
@@ -17,7 +21,8 @@ export const listOrders: RequestHandler = async (req, res) => {
   }
 
   if (authUser.role === "admin") {
-    const orders = await getOrders({ status }, pagination);
+    const orders = await getOrders(filters, pagination);
+
     sendSuccess(
       res,
       orders.items,
@@ -25,6 +30,7 @@ export const listOrders: RequestHandler = async (req, res) => {
       "success",
       makePageMeta(pagination.pageIndex, pagination.pageSize, orders.totalItem),
     );
+
     return;
   }
 
@@ -36,7 +42,8 @@ export const listOrders: RequestHandler = async (req, res) => {
     throw new NotFoundError("User");
   }
 
-  const orders = await getOrders({ userId: dbUser.id, status }, pagination);
+  const orders = await getOrders({ ...filters, userId: dbUser.id }, pagination);
+
   sendSuccess(
     res,
     orders.items,
@@ -59,10 +66,7 @@ export const addOrder: RequestHandler = async (req, res) => {
     throw new NotFoundError("User");
   }
 
-  const body = req.body as {
-    total: number;
-    items: { productId: string; quantity: number; price: number }[];
-  };
+  const body = req.body as CreateOrderPayload;
 
   const order = await createOrder({
     userId: dbUser.id,
@@ -85,8 +89,9 @@ export const getOrder: RequestHandler = async (req, res) => {
 };
 
 export const editOrderStatus: RequestHandler = async (req, res) => {
-  const body = req.body as { status: string };
+  const body = req.body as StatusUpdatePayload;
   const id = getRequiredParam(req, "id");
   const order = await updateOrderStatus(id, body.status);
+
   sendSuccess(res, order);
 };

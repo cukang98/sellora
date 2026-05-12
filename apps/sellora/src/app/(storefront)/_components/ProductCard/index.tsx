@@ -21,7 +21,7 @@ export function ProductCard({
   const cart = useCart();
   const { rating, count } = ratingFor(product.id);
   const filled = Math.round(rating);
-  const showBadge = product.badges[0];
+  const showBadge = product.discountLabel ?? product.badges[0];
 
   return (
     <article className={styles.card}>
@@ -57,11 +57,15 @@ export function ProductCard({
 
         <div className={styles.price}>
           <strong>{formatMoney(product.price)}</strong>
-          <small>{formatMoney(product.price * 1.2)}</small>
+          {product.originalPrice ? <small>{formatMoney(product.originalPrice)}</small> : null}
         </div>
 
         <p className={styles.shipping}>
-          <strong>FREE delivery</strong> on orders over $75
+          {product.deliveryOptions[0] ? (
+            <strong>{product.deliveryOptions[0].replaceAll("-", " ")}</strong>
+          ) : (
+            <strong>Supplier delivery</strong>
+          )}
         </p>
 
         <button

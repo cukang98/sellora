@@ -1,28 +1,31 @@
 // packages/api-client/src/endpoints/categories.ts
-import type { Verbs } from "../client";
-import type { Category } from "../types";
+import type {
+  Category,
+  CategoryListParams,
+  CreateCategoryPayload,
+  DeleteCategoryResult,
+  UpdateCategoryPayload,
+} from "@sellora/shared";
+
+import type { HttpClient } from "../client";
+import { buildQueryString } from "../utils/api-helper";
 
 export type CategoriesApi = {
-  list(filters?: { pageIndex?: number; pageSize?: number }): Promise<Category[]>;
-  create(data: { name: string; slug: string }): Promise<Category>;
-  update(
-    id: string,
-    data: Partial<{ name: string; slug: string }>,
-  ): Promise<Category>;
-  delete(id: string): Promise<{ id: string }>;
+  list(params?: CategoryListParams): Promise<Category[]>;
+  create(data: CreateCategoryPayload): Promise<Category>;
+  update(id: string, data: UpdateCategoryPayload): Promise<Category>;
+  delete(id: string): Promise<DeleteCategoryResult>;
 };
 
-export function createCategoriesApi(verbs: Verbs): CategoriesApi {
+export function createCategoriesApi(http: HttpClient): CategoriesApi {
   return {
-    list: (filters) => {
-      const params = new URLSearchParams();
-      if (filters?.pageIndex) params.set("pageIndex", String(filters.pageIndex));
-      if (filters?.pageSize) params.set("pageSize", String(filters.pageSize));
-      const qs = params.toString();
-      return verbs.get<Category[]>(`/categories${qs ? `?${qs}` : ""}`);
+    list: (params) => {
+      const query = buildQueryString(params);
+
+      return http.get<Category[]>(`/categories${query}`);
     },
-    create: (data) => verbs.post<Category>("/categories", data),
-    update: (id, data) => verbs.patch<Category>(`/categories/${id}`, data),
-    delete: (id) => verbs.delete<{ id: string }>(`/categories/${id}`),
+    create: (data) => http.post<Category>("/categories", data),
+    update: (id, data) => http.patch<Category>(`/categories/${id}`, data),
+    delete: (id) => http.delete<DeleteCategoryResult>(`/categories/${id}`),
   };
 }

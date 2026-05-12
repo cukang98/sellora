@@ -21,12 +21,16 @@ model User {
 }
 
 model Supplier {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  companyName String
-  status      String   @default("pending")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  companyName     String
+  status          String   @default("pending")
+  profileImageUrl String?
+  deliveryOptions String[] @default([])
+  countryCode     String?
+  contactNumber   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   user     User      @relation(fields: [userId], references: [id])
   products Product[]
@@ -36,26 +40,40 @@ model Category {
   id        String   @id @default(cuid())
   name      String   @unique
   slug      String   @unique
+  parentId  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  products Product[]
+  parent              Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children            Category[] @relation("CategoryHierarchy")
+  products            Product[]  @relation("PrimaryProductCategory")
+  categorizedProducts Product[]  @relation("ProductCategories")
 }
 
 model Product {
-  id          String   @id @default(cuid())
-  supplierId  String
-  categoryId  String?
-  name        String
-  description String?
-  price       Decimal  @db.Decimal(10, 2)
-  status      String   @default("draft")
-  images      String[] @default([])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  supplierId         String
+  categoryId         String?
+  name               String
+  slug               String?
+  description        String?
+  price              Decimal   @db.Decimal(10, 2)
+  status             String    @default("draft")
+  images             String[]  @default([])
+  coverImageUrl      String?
+  deliveryOptions    String[]  @default([])
+  seoTitle           String?
+  seoDescription     String?
+  discountType       String?
+  discountValue      Decimal?  @db.Decimal(10, 2)
+  discountStartsAt   DateTime?
+  discountEndsAt     DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   supplier   Supplier    @relation(fields: [supplierId], references: [id])
-  category   Category?   @relation(fields: [categoryId], references: [id])
+  category   Category?   @relation("PrimaryProductCategory", fields: [categoryId], references: [id])
+  categories Category[]  @relation("ProductCategories")
   orderItems OrderItem[]
 }
 

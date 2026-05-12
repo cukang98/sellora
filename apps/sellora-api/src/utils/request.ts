@@ -14,3 +14,9 @@ export function getRequiredParam(req: Request, name: string): string {
 
   return value;
 }
+
+export function getStringQueryParam(req: Request, name: string): string | undefined {
+  const value = req.query[name];
+
+  return typeof value === "string" ? value : undefined;
+}

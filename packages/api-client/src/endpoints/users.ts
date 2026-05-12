@@ -1,26 +1,21 @@
 // packages/api-client/src/endpoints/users.ts
-import type { Verbs } from "../client";
-import type { User } from "../types";
+import type { CreateUserPayload, User, UserListParams } from "@sellora/shared";
+
+import type { HttpClient } from "../client";
+import { buildQueryString } from "../utils/api-helper";
 
 export type UsersApi = {
-  list(filters?: { pageIndex?: number; pageSize?: number }): Promise<User[]>;
-  create(data: {
-    email: string;
-    name?: string;
-    role?: string;
-    clerkId?: string;
-  }): Promise<User>;
+  list(params?: UserListParams): Promise<User[]>;
+  create(data: CreateUserPayload): Promise<User>;
 };
 
-export function createUsersApi(verbs: Verbs): UsersApi {
+export function createUsersApi(http: HttpClient): UsersApi {
   return {
-    list: (filters) => {
-      const params = new URLSearchParams();
-      if (filters?.pageIndex) params.set("pageIndex", String(filters.pageIndex));
-      if (filters?.pageSize) params.set("pageSize", String(filters.pageSize));
-      const qs = params.toString();
-      return verbs.get<User[]>(`/users${qs ? `?${qs}` : ""}`);
+    list: (params) => {
+      const query = buildQueryString(params);
+
+      return http.get<User[]>(`/users${query}`);
     },
-    create: (data) => verbs.post<User>("/users", data),
+    create: (data) => http.post<User>("/users", data),
   };
 }

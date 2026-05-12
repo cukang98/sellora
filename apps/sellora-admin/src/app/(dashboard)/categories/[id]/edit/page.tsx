@@ -24,15 +24,13 @@ export default function EditCategoryPage() {
         description="Update the label and URL slug for this category"
       />
 
-      {error && <Alert type="error" showIcon message={error.message} />}
+      {error && <Alert type="error" showIcon title={error.message} />}
       {isPending && (
         <Card>
           <Skeleton active paragraph={{ rows: 4 }} />
         </Card>
       )}
-      {!isPending && !category && (
-        <Alert type="warning" showIcon message="Category not found" />
-      )}
+      {!isPending && !category && <Alert type="warning" showIcon title="Category not found" />}
       {category && <CategoryForm category={category} />}
     </div>
   );

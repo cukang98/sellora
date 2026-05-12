@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Descriptions, Drawer, Space, Tag, Typography } from "antd";
+import { Button, Descriptions, Drawer, Segmented, Space, Tag, Typography } from "antd";
 import { EyeOutlined, PlusOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { usersService } from "@/services/users";
@@ -13,6 +13,7 @@ import { FormError } from "@/components/form-controls";
 
 export default function UsersPage() {
   const [viewingUser, setViewingUser] = useState<User | null>(null);
+  const [roleFilter, setRoleFilter] = useState("all");
 
   const { data, error, isPending } = useQuery<User[], Error>({
     queryKey: ["users"],
@@ -61,6 +62,16 @@ export default function UsersPage() {
     [],
   );
 
+  const filteredUsers = useMemo(() => {
+    const users = data ?? [];
+
+    if (roleFilter === "all") {
+      return users;
+    }
+
+    return users.filter((user) => user.role === roleFilter);
+  }, [data, roleFilter]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -75,10 +86,30 @@ export default function UsersPage() {
 
       <FormError message={error?.message} />
 
+      <Segmented
+        value={roleFilter}
+        onChange={(value) => setRoleFilter(String(value))}
+        options={[
+          { label: `All (${data?.length ?? 0})`, value: "all" },
+          {
+            label: `Admins (${(data ?? []).filter((user) => user.role === "admin").length})`,
+            value: "admin",
+          },
+          {
+            label: `Suppliers (${(data ?? []).filter((user) => user.role === "supplier").length})`,
+            value: "supplier",
+          },
+          {
+            label: `Customers (${(data ?? []).filter((user) => user.role === "customer").length})`,
+            value: "customer",
+          },
+        ]}
+      />
+
       {isPending ? (
         <DataTable columns={columns} data={[]} emptyMessage="Loading users..." />
       ) : (
-        <DataTable columns={columns} data={data ?? []} />
+        <DataTable columns={columns} data={filteredUsers} />
       )}
 
       <Drawer
@@ -88,7 +119,7 @@ export default function UsersPage() {
         size={520}
       >
         {viewingUser && (
-          <Space direction="vertical" size={18} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={18} style={{ width: "100%" }}>
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label="Name">{viewingUser.name ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="Email">{viewingUser.email}</Descriptions.Item>

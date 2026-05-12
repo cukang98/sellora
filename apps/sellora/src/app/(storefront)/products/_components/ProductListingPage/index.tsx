@@ -8,7 +8,7 @@ import { ProductGrid } from "@/app/(storefront)/_components/Common/ProductGrid";
 import { EmptyState, ErrorState, ProductGridSkeleton } from "@/app/(storefront)/_components/Common/StateSurfaces";
 import { StorefrontShell } from "@/app/(storefront)/_components/Layout/StorefrontShell";
 import { api } from "@/lib/api";
-import { editorialProducts, fallbackCategories, filterProducts, normalizeProduct } from "@/lib/catalog";
+import { allCategory, filterProducts, normalizeCategory, normalizeProduct } from "@/lib/catalog";
 import { FilterSidebar } from "../FilterSidebar";
 import { ListingHero } from "../ListingHero";
 import { ListingToolbar } from "../ListingToolbar";
@@ -37,9 +37,7 @@ export function ProductListingPage() {
   });
 
   const products = useMemo(() => {
-    const source =
-      productsQuery.data?.map((product, index) => normalizeProduct(product, index)) ??
-      editorialProducts;
+    const source = productsQuery.data?.map((product) => normalizeProduct(product)) ?? [];
     const filtered = filterProducts(source, category, query);
 
     if (sort === "price-asc") {
@@ -53,10 +51,7 @@ export function ProductListingPage() {
     return filtered;
   }, [category, productsQuery.data, query, sort]);
 
-  const categories = [
-    fallbackCategories[0]!,
-    ...(categoriesQuery.data?.length ? categoriesQuery.data : fallbackCategories.slice(1)),
-  ];
+  const categories = [allCategory(), ...(categoriesQuery.data?.map(normalizeCategory) ?? [])];
 
   return (
     <StorefrontShell>
@@ -74,7 +69,7 @@ export function ProductListingPage() {
             {productsQuery.isError ? (
               <ErrorState
                 title="Couldn't reach the catalog"
-                description="Showing fallback items while the product API is offline."
+                description="The live product API is unavailable right now."
                 onRetry={() => productsQuery.refetch()}
               />
             ) : null}

@@ -9,8 +9,6 @@ import styles from "./index.module.css";
 export function ProductInfo({ product }: { product: StoreProduct }) {
   const rating = ratingFor(product.id);
   const filled = Math.round(rating.rating);
-  const compareAt = product.price * 1.2;
-  const discount = Math.round(((compareAt - product.price) / compareAt) * 100);
 
   return (
     <div className={styles.info}>
@@ -44,10 +42,12 @@ export function ProductInfo({ product }: { product: StoreProduct }) {
       <div className={styles.divider} />
 
       <div className={styles.priceBlock}>
-        <div className={styles.discountRow}>
-          <span className={styles.discount}>-{discount}%</span>
-          <span className={styles.strike}>{formatMoney(compareAt)}</span>
-        </div>
+        {product.discountLabel && product.originalPrice ? (
+          <div className={styles.discountRow}>
+            <span className={styles.discount}>{product.discountLabel}</span>
+            <span className={styles.strike}>{formatMoney(product.originalPrice)}</span>
+          </div>
+        ) : null}
         <div className={styles.priceMain}>
           <span className={styles.currency}>$</span>
           {product.price.toFixed(2)}

@@ -1,8 +1,25 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { App, Button, Descriptions, Drawer, Space, Typography } from "antd";
-import { CheckOutlined, EyeOutlined, PlusOutlined, StopOutlined } from "@ant-design/icons";
+import {
+  App,
+  Avatar,
+  Button,
+  Descriptions,
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Space,
+  Typography,
+} from "antd";
+import {
+  CheckOutlined,
+  EditOutlined,
+  EyeOutlined,
+  PlusOutlined,
+  StopOutlined,
+} from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { suppliersService } from "@/services/suppliers";
 import type { Supplier } from "@sellora/api-client";
@@ -10,11 +27,29 @@ import { DataTable } from "@/components/data-table";
 import { StatusBadge } from "@/components/status-badge";
 import { PageHeader } from "@/components/page-header";
 import { FormError } from "@/components/form-controls";
+import {
+  createExistingImageItems,
+  ImageUploadField,
+  type ImageUploadItem,
+  uploadImageItems,
+} from "@/components/image-upload-field";
+
+type SupplierProfileValues = {
+  companyName: string;
+  deliveryOptions?: string[];
+  countryCode?: string;
+  contactNumber?: string;
+};
+
+const deliveryOptions = ["pickup", "local-delivery", "standard-shipping", "express-shipping"];
 
 export default function SuppliersPage() {
+  const [form] = Form.useForm<SupplierProfileValues>();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
   const [viewingSupplier, setViewingSupplier] = useState<Supplier | null>(null);
+  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
+  const [profileImages, setProfileImages] = useState<ImageUploadItem[]>([]);
 
   const { data, error, isPending } = useQuery<Supplier[], Error>({
     queryKey: ["suppliers"],
@@ -35,18 +70,58 @@ export default function SuppliersPage() {
     },
   });
 
+  const updateProfile = useMutation({
+    mutationFn: async ({ id, values }: { id: string; values: SupplierProfileValues }) => {
+      const [profileImageUrl] = await uploadImageItems(profileImages);
+
+      return suppliersService.update(id, {
+        companyName: values.companyName.trim(),
+        profileImageUrl,
+        deliveryOptions: values.deliveryOptions ?? [],
+        countryCode: values.countryCode?.trim() || undefined,
+        contactNumber: values.contactNumber?.trim() || undefined,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      message.success("Supplier profile updated");
+      setEditingSupplier(null);
+    },
+    onError: (profileError) => {
+      message.error(
+        profileError instanceof Error ? profileError.message : "Failed to update supplier profile",
+      );
+    },
+  });
+
+  function openEditSupplier(supplier: Supplier) {
+    setEditingSupplier(supplier);
+    form.setFieldsValue({
+      companyName: supplier.companyName,
+      deliveryOptions: supplier.deliveryOptions,
+      countryCode: supplier.countryCode ?? undefined,
+      contactNumber: supplier.contactNumber ?? undefined,
+    });
+    setProfileImages(createExistingImageItems([supplier.profileImageUrl]));
+  }
+
   const columns = useMemo(
     () => [
       {
         key: "company",
         header: "Company",
         render: (item: Supplier) => (
-          <div>
-            <Typography.Text strong>{item.companyName}</Typography.Text>
-            <Typography.Text type="secondary" style={{ display: "block" }}>
-              {item.user?.name ?? "-"}
-            </Typography.Text>
-          </div>
+          <Space size={12}>
+            <Avatar shape="square" src={item.profileImageUrl ?? undefined}>
+              {item.companyName[0]}
+            </Avatar>
+            <div>
+              <Typography.Text strong>{item.companyName}</Typography.Text>
+              <Typography.Text type="secondary" style={{ display: "block" }}>
+                {item.user?.name ?? "-"}
+              </Typography.Text>
+            </div>
+          </Space>
         ),
       },
       {
@@ -55,11 +130,10 @@ export default function SuppliersPage() {
         render: (item: Supplier) => item.user?.email ?? "-",
       },
       {
-        key: "products",
-        header: "Products",
-        render: (item: Supplier) => (
-          <Typography.Text code>{item._count?.products ?? 0}</Typography.Text>
-        ),
+        key: "contact",
+        header: "Contact",
+        render: (item: Supplier) =>
+          item.contactNumber ? `${item.countryCode ?? ""} ${item.contactNumber}` : "-",
       },
       {
         key: "status",
@@ -106,6 +180,14 @@ export default function SuppliersPage() {
             >
               View
             </Button>
+            <Button
+              size="small"
+              type="link"
+              icon={<EditOutlined />}
+              onClick={() => openEditSupplier(item)}
+            >
+              Edit
+            </Button>
           </Space>
         ),
       },
@@ -142,6 +224,13 @@ export default function SuppliersPage() {
         {viewingSupplier && (
           <Descriptions column={1} bordered size="small">
             <Descriptions.Item label="Company">{viewingSupplier.companyName}</Descriptions.Item>
+            <Descriptions.Item label="Profile image">
+              {viewingSupplier.profileImageUrl ? (
+                <Avatar shape="square" src={viewingSupplier.profileImageUrl} size={48} />
+              ) : (
+                "-"
+              )}
+            </Descriptions.Item>
             <Descriptions.Item label="Owner">{viewingSupplier.user?.name ?? "-"}</Descriptions.Item>
             <Descriptions.Item label="Email">
               {viewingSupplier.user?.email ?? "-"}
@@ -152,11 +241,79 @@ export default function SuppliersPage() {
             <Descriptions.Item label="Products">
               {viewingSupplier._count?.products ?? 0}
             </Descriptions.Item>
+            <Descriptions.Item label="Delivery">
+              {viewingSupplier.deliveryOptions.length > 0
+                ? viewingSupplier.deliveryOptions.join(", ")
+                : "-"}
+            </Descriptions.Item>
+            <Descriptions.Item label="Contact">
+              {viewingSupplier.contactNumber
+                ? `${viewingSupplier.countryCode ?? ""} ${viewingSupplier.contactNumber}`
+                : "-"}
+            </Descriptions.Item>
             <Descriptions.Item label="Joined">
               {new Date(viewingSupplier.createdAt).toLocaleString()}
             </Descriptions.Item>
           </Descriptions>
         )}
+      </Drawer>
+
+      <Drawer
+        title="Edit Supplier Profile"
+        open={Boolean(editingSupplier)}
+        onClose={() => setEditingSupplier(null)}
+        size={520}
+      >
+        <Form<SupplierProfileValues>
+          form={form}
+          layout="vertical"
+          onFinish={(values) => {
+            if (editingSupplier) {
+              updateProfile.mutate({ id: editingSupplier.id, values });
+            }
+          }}
+        >
+          <Form.Item
+            label="Company"
+            name="companyName"
+            rules={[{ required: true, message: "Enter the supplier company" }]}
+          >
+            <Input />
+          </Form.Item>
+
+          <ImageUploadField
+            value={profileImages}
+            onChange={setProfileImages}
+            disabled={updateProfile.isPending}
+            maxItems={1}
+            title="Supplier profile image"
+            description="Drop an image or click to upload. It uploads when the profile is saved."
+          />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Form.Item label="Country code" name="countryCode">
+              <Input placeholder="+60" />
+            </Form.Item>
+
+            <Form.Item label="Contact number" name="contactNumber">
+              <Input placeholder="123456789" />
+            </Form.Item>
+          </div>
+
+          <Form.Item label="Delivery options" name="deliveryOptions">
+            <Select
+              mode="tags"
+              options={deliveryOptions.map((option) => ({ value: option, label: option }))}
+            />
+          </Form.Item>
+
+          <Space>
+            <Button onClick={() => setEditingSupplier(null)}>Cancel</Button>
+            <Button type="primary" htmlType="submit" loading={updateProfile.isPending}>
+              Save Profile
+            </Button>
+          </Space>
+        </Form>
       </Drawer>
     </div>
   );

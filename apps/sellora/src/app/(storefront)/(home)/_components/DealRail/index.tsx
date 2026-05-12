@@ -9,18 +9,17 @@ import styles from "./index.module.css";
 export function DealRail({ products }: { products: StoreProduct[] }) {
   return (
     <div className={styles.rail}>
-      {products.map((product, index) => {
-        const discount = 12 + ((index * 7) % 28);
-        const original = product.price * (1 + discount / 100);
-
+      {products.map((product) => {
         return (
           <Link href={routes.product(product.id)} className={styles.card} key={`deal-${product.id}`}>
             <div className={styles.media}>
               <Image src={productImage(product)} alt={product.name} fill sizes="(max-width: 760px) 50vw, 200px" />
             </div>
-            <span className={styles.discount}>-{discount}%</span>
+            {product.discountLabel ? <span className={styles.discount}>{product.discountLabel}</span> : null}
             <span className={styles.price}>{formatMoney(product.price)}</span>
-            <span className={styles.original}>{formatMoney(original)}</span>
+            {product.originalPrice ? (
+              <span className={styles.original}>{formatMoney(product.originalPrice)}</span>
+            ) : null}
             <span className={styles.title}>{product.name}</span>
           </Link>
         );
