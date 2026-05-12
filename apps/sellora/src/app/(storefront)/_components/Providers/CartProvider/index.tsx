@@ -10,10 +10,16 @@ type CartContextValue = {
   isOpen: boolean;
   count: number;
   subtotal: number;
+  appliedVoucher: {
+    code: string;
+    discount: number;
+  } | null;
   addItem: (product: CartProduct, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  applyVoucher: (code: string, discount: number) => void;
+  removeVoucher: () => void;
   openCart: () => void;
   closeCart: () => void;
 };
@@ -24,6 +30,10 @@ const storageKey = "sellora_cart";
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<{
+    code: string;
+    discount: number;
+  } | null>(null);
 
   useEffect(() => {
     const rawCart = window.localStorage.getItem(storageKey);
@@ -78,7 +88,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const clearCart = useCallback(() => setLines([]), []);
+  const clearCart = useCallback(() => {
+    setLines([]);
+    setAppliedVoucher(null);
+  }, []);
+
+  const applyVoucher = useCallback((code: string, discount: number) => {
+    setAppliedVoucher({ code, discount });
+  }, []);
+
+  const removeVoucher = useCallback(() => {
+    setAppliedVoucher(null);
+  }, []);
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -86,14 +107,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
       isOpen,
       count: cartCount(lines),
       subtotal: cartSubtotal(lines),
+      appliedVoucher,
       addItem,
       removeItem,
       updateQuantity,
       clearCart,
+      applyVoucher,
+      removeVoucher,
       openCart: () => setIsOpen(true),
       closeCart: () => setIsOpen(false),
     }),
-    [addItem, clearCart, isOpen, lines, removeItem, updateQuantity],
+    [addItem, appliedVoucher, clearCart, isOpen, lines, removeItem, updateQuantity],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

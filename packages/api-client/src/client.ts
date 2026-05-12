@@ -9,6 +9,7 @@ import { createOrdersApi, type OrdersApi } from "./endpoints/orders";
 import { createSuppliersApi, type SuppliersApi } from "./endpoints/suppliers";
 import { createUsersApi, type UsersApi } from "./endpoints/users";
 import { createCategoriesApi, type CategoriesApi } from "./endpoints/categories";
+import { createVouchersApi, type VouchersApi } from "./endpoints/vouchers";
 
 export type ApiClientConfig = {
   baseURL: string;
@@ -37,6 +38,7 @@ export type ApiClient = HttpClient & {
   suppliers: SuppliersApi;
   users: UsersApi;
   categories: CategoriesApi;
+  vouchers: VouchersApi;
 };
 
 function isApiResponse<T>(payload: unknown): payload is ApiResponse<T> {
@@ -134,5 +136,6 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     suppliers: createSuppliersApi(http),
     users: createUsersApi(http),
     categories: createCategoriesApi(http),
+    vouchers: createVouchersApi(http),
   };
 }

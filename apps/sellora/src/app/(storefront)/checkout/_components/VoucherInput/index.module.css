@@ -1,0 +1,40 @@
+.input {
+  display: flex;
+  gap: 8px;
+}
+
+.input input {
+  flex: 1;
+}
+
+.applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.voucherInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check {
+  color: #16a34a;
+}
+
+.code {
+  font-weight: 600;
+  font-family: monospace;
+  font-size: 0.95rem;
+  color: #166534;
+}
+
+.discount {
+  color: #16a34a;
+  font-weight: 600;
+}

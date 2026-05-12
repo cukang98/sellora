@@ -11,6 +11,7 @@ import {
   SettingOutlined,
   ShoppingCartOutlined,
   TeamOutlined,
+  TicketOutlined,
   TruckOutlined,
 } from "@ant-design/icons";
 import { Button, Menu, Space, Typography } from "antd";
@@ -22,6 +23,7 @@ const navigation = [
   { name: "Products", href: "/products", icon: <ProductOutlined /> },
   { name: "Orders", href: "/orders", icon: <ShoppingCartOutlined /> },
   { name: "Categories", href: "/categories", icon: <FolderOpenOutlined /> },
+  { name: "Vouchers", href: "/vouchers", icon: <TicketOutlined /> },
 ];
 
 export function Sidebar() {

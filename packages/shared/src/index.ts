@@ -35,3 +35,10 @@ export type {
   SupplierListParams,
   UpdateSupplierProfilePayload,
 } from "./types/supplier.types";
+export type {
+  CreateVoucherPayload,
+  DiscountType,
+  UpdateVoucherPayload,
+  Voucher,
+  VoucherListParams,
+} from "./types/voucher.types";

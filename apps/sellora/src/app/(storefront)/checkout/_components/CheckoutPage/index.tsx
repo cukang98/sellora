@@ -13,6 +13,7 @@ import { useCart } from "@/app/(storefront)/_components/Providers/CartProvider";
 import { CheckoutBanner } from "../CheckoutBanner";
 import { CheckoutStep, CheckoutStepCopy } from "../CheckoutStep";
 import { OrderSummary } from "../OrderSummary";
+import { VoucherInput } from "../VoucherInput";
 import styles from "./index.module.css";
 
 type CheckoutForm = {
@@ -32,7 +33,8 @@ export function CheckoutPage() {
   const delivery = Form.useWatch("delivery", form) ?? "standard";
 
   const deliveryPrice = delivery === "courier" ? 16 : cart.subtotal > 75 ? 0 : 8;
-  const total = cart.subtotal + deliveryPrice;
+  const discount = cart.appliedVoucher?.discount ?? 0;
+  const total = cart.subtotal + deliveryPrice - discount;
 
   const orderMutation = useMutation({
     mutationFn: () =>
@@ -61,10 +63,11 @@ export function CheckoutPage() {
   const summaryLines = useMemo(
     () => [
       ["Items subtotal", formatMoney(cart.subtotal)],
+      ...(discount > 0 ? [["Voucher discount", `-${formatMoney(discount)}`] : []),
       ["Shipping", deliveryPrice === 0 ? "FREE" : formatMoney(deliveryPrice)],
       ["Estimated tax", formatMoney(0)],
     ],
-    [cart.subtotal, deliveryPrice],
+    [cart.subtotal, deliveryPrice, discount],
   );
 
   if (submitted) {
@@ -130,7 +133,12 @@ export function CheckoutPage() {
               </Form.Item>
             </CheckoutStep>
 
-            <CheckoutStep number={3} title="Payment">
+            <CheckoutStep number={3} title="Voucher">
+              <CheckoutStepCopy>Apply a promotional code to get a discount.</CheckoutStepCopy>
+              <VoucherInput />
+            </CheckoutStep>
+
+            <CheckoutStep number={4} title="Payment">
               <CheckoutStepCopy>
                 Payment integration is wired separately. For now, confirm the order to place it against the API.
               </CheckoutStepCopy>
